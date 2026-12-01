@@ -351,5 +351,5 @@ grant execute on function public.create_room(text, text), public.join_room(text,
   public.leave_room(uuid), public.heartbeat(uuid), public.update_settings(uuid, int, int, text[]),
   public.transfer_owner(uuid, uuid), public.kick_player(uuid, uuid), public.get_room_state(uuid) to authenticated;
 grant execute on function public.server_now() to anon, authenticated;
-revoke all on all functions in schema private from public, anon;
+revoke all on all functions in schema private from public, anon, authenticated;
 grant execute on function private.can_use_topic(text) to authenticated;
