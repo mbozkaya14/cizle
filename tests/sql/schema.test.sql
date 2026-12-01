@@ -19,4 +19,8 @@ select test.eq((private.cfg() ->> 'max_players')::int, 8, 'cfg_max_players');
 -- nick_key_is_turkish_upper
 select test.eq(private.nick_key('  ayşe '), 'AYŞE', 'nick_key_trims_and_uppercases');
 select test.eq(private.nick_key('ilknur'), 'İLKNUR', 'nick_key_dotted_i');
+-- server_now_is_security_invoker (anon çağırabilir, ayrıcalık yükseltmez)
+select test.eq((select prosecdef from pg_proc where oid = 'public.server_now()'::regprocedure), false, 'server_now_is_security_invoker');
+select test.eq((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')), 1, 'authenticated_executes_only_can_use_topic');
 rollback;

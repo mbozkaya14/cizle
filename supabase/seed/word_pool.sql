@@ -181,7 +181,6 @@ insert into private.word_pool(word, category, difficulty) values
 ('GOFRET','yiyecek',2),
 ('PAMUK','yiyecek',2),
 ('ENGİNAR','yiyecek',3),
-('KERESTE','yiyecek',3),
 ('TARÇIN','yiyecek',3),
 ('NANE','yiyecek',3),
 ('DEREOTU','yiyecek',3),
