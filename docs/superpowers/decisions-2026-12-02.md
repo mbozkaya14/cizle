@@ -1,0 +1,63 @@
+# Uygulama sırasında verilen kararlar (2026-12-02)
+
+Bu dosya, plan uygulanırken verilen kararların ve ertelenen küçük iyileştirmelerin kaydıdır.
+
+- Setup: Ruling: new repo, worked on branch feat/cizle (main holds only docs) instead of a worktree — brand-new repo, nothing to isolate from — cost if wrong: none.
+- - T13→T15/16: router mounts lobby/game/results which don't exist until T15/16. Ruling: T13 creates minimal placeholder view modules that T15/T16 replace — router must be runnable — cost: none.
+- Ruling: todo widget groups tasks (7 items) while ledger stays per-task — readability for the user — cost: none.
+- Task 1: Ruling: test script uses glob "tests/*.test.mjs" — Node 22 does not accept a bare directory — cost: none.
+- Task 2: Ruling: plan vector ARABA/BABAA→YGYYG was miscomputed; correct two-pass result is YYBYG (pos1 A≠R so not green) — fixed vector and plan — cost: none.
+- Task 2: Ruling: plan's mergeKeyStates example expected L→Y but its own patterns never mark L as Y; test fixed to L→B and an added ELMAS row proves Y beats B (E→Y) — cost: none.
+- Task 4: Ruling: batcher also exposes undo()/clear() (canvas needs a single owner of the stroke list) — plan listed them on DrawingCanvas only — cost: none.
+- Task 5: Ruling: Zemberek lexicon lacks productive derivations (FIRINCI, TUZLUK, YÜZME, YAZICI); build-dictionary generates -CI/-LIK from nominal roots and -MA/-ICI from verbs with vowel harmony (incl. InverseHarmony) — TDK lists these as entries; real words being rejected would hurt the child's experience — cost if wrong: a few non-words (e.g. KEDİCİ) become valid guesses, a minor information leak.
+- Task 5: Ruling: re-graded çekiç fincan sepet kova şişe tepsi to difficulty 1 (simple single objects) to reach ≥300 easy words — cost: none.
+- Task 5: Ruling: pool built from scripts/pool-source.txt (human-curated list) via 'validate-pool.mjs build'; multi-word phrases removed since tokens leaked (UZUN, OYUN) — cost: none.
+- Task 6: Ruling: added private.tr_upper and test.ok helpers; cfg also holds max_attempts/min/max word length/turn_seconds_allowed/nickname_max/custom_word_chance so no magic numbers live elsewhere — cost: none.
+- Task 7: Ruling: get_room_state composed from private.state_players/state_turn/state_patterns/state_me/state_leaderboard; later migrations 'create or replace' those parts instead of the whole RPC — keeps each task's change local — cost: none.
+- Task 7: Ruling: private schema gets USAGE for authenticated so the realtime.messages policy can call private.can_use_topic (only that function is executable; tables stay revoked) — cost: private function names are visible to signed-in users.
+- Task 7: Ruling: added INVALID_COLOR and PLAYER_NOT_FOUND error codes; target_score bounded 20..500 — cost: none.
+- Task 8: Ruling: added TURN_NOT_FOUND error; choose_word also rejects after the 15 s choose deadline (WRONG_PHASE) so a late click can't race the auto-pick — cost: none.
+- Task 9: Ruling: drawer receives per-solver points whenever a guess solves during the drawing phase (no separate liveness check); a silent drawer is handled by tick ending the turn after 15 s — avoids penalising a drawer whose heartbeat is merely late — cost: up to ~10 s window where a disconnected drawer can still earn points.
+- Task 9: Ruling: invalid-reason precedence BAD_CHARS > LENGTH > REPEAT > NOT_A_WORD; me.solved added to state — cost: none.
+- Task 10: Ruling: revealed[].i is 0-based (client indexes strings from 0); tick_room takes a slack interval (0 for clients, 3 s for cron); a drawer gone during 'choosing' ends the turn as done/drawer_left and rotates immediately — cost: none.
+- Task 10: Ruling: tick_room also ends drawing when all guessers are done (covers a guesser leaving mid-turn) — cost: none.
+- Task 11: Ruling: sandbox cannot reach *.supabase.co (proxy 403) and pasting 27.8k dictionary rows through MCP is too heavy; word pool (1500) uploaded via one compact execute_sql, pool words also copied into private.dictionary; full dictionary will be loaded server-side with the 'http' extension from raw.githubusercontent.com once the repo is public (Task 18) — cost if wrong: until then only pool+custom words are valid guesses.
+- Task 11: Ruling: added 0007 making server_now SECURITY INVOKER (anon-callable definer function flagged by advisor) — cost: none.
+- Task 11: Ruling: removed miscategorised KERESTE (lumber) from yiyecek; pool now 1500 — cost: none.
+- Task 11: Ruling: migration files applied via MCP without their comment headers in 0002 (content otherwise identical) — cost: none.
+- Task 12: Ruling: errorCode extracted to web/js/net/errors.js so it is unit-tested (api.js imports the CDN and cannot load in node) — cost: none.
+- Task 12: Ruling: ?profil=<ad> URL parameter gives separate anonymous identities per tab/profile (storageKey) — needed to test 3 players in one browser and lets two people share a computer — cost: none.
+- Task 12: Ruling: sandbox has no route to esm.sh or Supabase, so UI cannot be smoke-tested here against the live backend; live verification moves to the user's built-in browser on GitHub Pages (Task 17 runs after Task 18's publish), Playwright e2e is committed for GitHub Actions — cost: UI bugs surface later.
+- Task 13: Ruling: network modules (supabase-js via CDN) are imported lazily by home/room so the shell renders even when the CDN is unreachable, and failures show a friendly message — cost: none.
+- Task 13: Ruling: added ui/room.js (room controller: clock, store, channel, heartbeat, 15 s safety refresh, visibility resume) plus ui/memory.js, ui/toast.js, ui/dom.js — plan left the controller implicit in router/main — cost: none.
+- Task 14: Ruling: onStrokeMsg(event, payload) carries stroke/undo/clear (plan had onStrokeMsg(StrokeMsg) plus separate undo); added reset() for turn changes and quantizePoint export so local and remote point lists are identical — cost: none.
+- Task 14: Ruling: test hook is the test-only page web/canvas-test.html (window.__canvases) instead of ?test=1 on the real app — keeps test code out of production modules — cost: none.
+- Task 15: Ruling: game layout is two columns (canvas + players left; word, guesses, keyboard right, sticky) and on mobile canvas → guesses/keyboard → players — a guesser must see the drawing while typing — cost: none.
+- Task 15: Ruling: no 'guess-input' text field; guesses are typed via the on-screen keyboard or physical keydown (data-testid guess-row-N shows the draft) — cost: e2e uses page.keyboard instead of fill().
+- Task 15: Ruling: no countdown tick sound (calmer for the player; spec forbids alarm-like sounds) — cost: none.
+- Task 15: Ruling: added web/preview.html (offline, fake state) for screenshots; excluded from Pages like canvas-test.html — cost: none.
+- Task 16: Ruling: verified with the offline preview (ekran=raunt); a live round with target 30 happens in Task 17 on GitHub Pages — sandbox cannot reach Supabase — cost: live bugs found later.
+- Final: Ruling: whole-branch review dispatched before Tasks 17/18 finished (they are deploy + live check, small diffs) to use the wait for the user's GitHub/Supabase steps — cost: deploy-time changes are reviewed only by the executor.
+- Final: fixed Critical#1 late-join/reconnect never receives canvas — test_game_requests_canvas_on_subscribe + send-queue tests RED→GREEN, suite 38/38 node, SQL all, e2e local 10/10
+- Final: fixed Important#2 view listeners accumulate on #view — test_remounted_lobby_fires_each_action_once RED→GREEN
+- Final: fixed Important#3 lock order turn→room vs room→turn — locks.test.sh RED (without 0008)→GREEN
+- Final: fixed Important#4 finished room stuck without owner — review.test.sql finished_room_hands_over_owner RED→GREEN
+- Final: fixed Important#5 failed/early client tick never retried + cron missing 2nd hint — tick-scheduler tests + tick_due_rooms_covers_second_hint RED→GREEN
+- Final: fixed Important#6 custom word can leave zero guessers — custom_word_skipped_when_owner_is_only_guesser RED→GREEN
+- Final: fixed Important#7 extra pointer pollutes stroke — test_second_pointer_is_ignored RED→GREEN
+- Final: fixed (re-graded Minor→Important) read-only canvas blocks page scroll on phones — test_read_only_canvas_allows_page_scroll RED→GREEN
+- Final: fixed (re-graded Minor→Important) custom word could replace easy option, breaking auto-pick — custom_not_in_easy_slot RED→GREEN
+- Final: fixed (re-graded Minor→Important) choose_word double tap — choose_word_second_tap_rejected + test_option_double_click_chooses_once RED→GREEN
+- Final: fixed (re-graded) one broken room aborts cron loop — tick_due_rooms_survives_a_broken_room RED→GREEN
+- Final: minor (deferred): rotation may pick a recently-disconnected (within 2 min) player; cron skips them after ~15 s
+- Final: minor (deferred): any room member can forge guess_pattern/player_solved broadcasts (trusted group)
+- Final: minor (deferred): AudioContext may stay suspended after reload straight into a room until first interaction
+- Final: minor (deferred): client duplicates CHOOSE_MS/REVEAL_MS/MAX_ATTEMPTS from cfg
+- Final: minor (deferred): optimistic me.guesses may briefly duplicate a row on a racing refresh; frame() writes DOM text each frame; lobby settings re-render closes an open select
+- Final: minor (deferred): custom-word membership can be probed via DUPLICATE_WORD / free NOT_A_WORD guesses
+- Final: minor (deferred): router can orphan a room mount if navigating during its awaits
+- Final: minor (deferred): very large drawings may exceed Realtime payload in canvas_sync
+- Final: minor (deferred): SQL stubs don't mimic Supabase default privileges (live grants were verified directly on the project)
+- Final: Ruling: reviewer's "declined to judge" — full dictionary load and live Realtime behaviour are verified in Task 17/18 on the live project; others accepted as spec'd — cost: none.
+- Task 18: Ruling: executed before Task 17 (live checks need the public Pages site); remote had a GitHub-created README commit, merged with --allow-unrelated-histories keeping our README — cost: none.
+- Task 17: Ruling: live three-player round driven in the user's built-in browser (3 tabs, ?profil=a/b/c) instead of Playwright in the sandbox (no network); Playwright test committed and runnable via the 'Uçtan uca test (canlı)' workflow — cost: the committed e2e file itself has not yet run green against live.
