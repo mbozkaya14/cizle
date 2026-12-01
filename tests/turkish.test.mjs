@@ -30,3 +30,8 @@ test('KEYBOARD_ROWS covers exactly TR_LETTERS', () => {
   const flat = KEYBOARD_ROWS.flat().sort();
   assert.deepEqual(flat, [...TR_LETTERS].sort());
 });
+
+test('pasted text is normalized for guesses', () => {
+  assert.equal(normalizeWord('kâğıt'), 'KAĞIT');
+  assert.equal(normalizeWord('  istanbul  '), 'İSTANBUL');
+});

@@ -29,6 +29,7 @@ html.hc {
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html { font-size: 18px; }
 
@@ -132,7 +133,7 @@ input[type='text']:focus { border-color: var(--primary); }
 .player-list li.inactive { opacity: 0.45; }
 .dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; flex: none; }
 .player-list .name { flex: 1; }
-.badge { font-size: 0.8rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.5rem; }
+.badge { white-space: nowrap; font-size: 0.8rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.5rem; }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.3rem; }
 .checks label { font-weight: 400; display: flex; gap: 0.4rem; align-items: center; }
 .seg { display: flex; gap: 0.4rem; flex-wrap: wrap; }
@@ -142,7 +143,12 @@ input[type='text']:focus { border-color: var(--primary); }
 .inline { display: flex; gap: 0.5rem; }
 
 /* --- Oyun --- */
-.game { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1rem; align-items: start; }
+.game { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 1.25rem; align-items: start; }
+.game .right { --tile: 2.6rem; position: sticky; top: 0.5rem; }
+.game .right .tile { font-size: 1.3rem; }
+.players-box { margin-top: 1rem; padding: 0.9rem 1rem; }
+.players-box h2 { margin: 0; }
+.game .toolbar { margin: 0 0 0.75rem; }
 .status-line { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
 .status-line .who { font-size: 1.15rem; font-weight: 700; }
 .timer { height: 12px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: #fff; margin-bottom: 0.75rem; }
@@ -166,8 +172,8 @@ input[type='text']:focus { border-color: var(--primary); }
 .swatch[aria-pressed='true'] { border: 3px solid var(--ink); }
 .size-btn { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; }
 .size-btn span { display: block; background: var(--ink); border-radius: 50%; }
-.slots { display: flex; gap: 6px; justify-content: center; margin: 0.9rem 0; }
-.secret { text-align: center; font-size: 1.1rem; }
+.slots { display: flex; gap: 6px; justify-content: center; margin: 0 0 0.9rem; }
+.secret { text-align: center; font-size: 1.1rem; margin-bottom: 0.75rem; }
 .secret strong { letter-spacing: 0.15em; font-size: 1.4rem; }
 .guesses { display: grid; gap: 6px; justify-content: center; margin-bottom: 0.75rem; }
 .guess-msg { text-align: center; min-height: 1.5em; font-weight: 700; }
@@ -177,11 +183,11 @@ input[type='text']:focus { border-color: var(--primary); }
   flex: 1 1 0; min-width: 0; height: 3rem; border: 0; border-radius: var(--radius-s);
   background: #dfe6ee; font-weight: 700; font-size: 1.05rem; cursor: pointer;
 }
-.key.wide { flex: 1.6 1 0; font-size: 0.85rem; }
+.key.wide { flex: 1.9 1 0; font-size: 0.78rem; }
 .key.G { background: var(--g); color: #fff; }
 .key.Y { background: var(--y); }
 .key.B { background: var(--b); color: #fff; }
-.side .player-list li { flex-wrap: wrap; }
+.players-box .player-list li { flex-wrap: wrap; }
 .mini { display: flex; flex-direction: column; gap: 2px; width: 100%; padding-left: 1.5rem; }
 .mini .mrow { display: flex; gap: 2px; }
 .mini .mrow span { width: 0.75rem; height: 0.75rem; border-radius: 2px; }
@@ -224,6 +230,11 @@ input[type='text']:focus { border-color: var(--primary); }
   html { font-size: 16px; }
   :root { --tile: 2.5rem; }
   .home, .lobby, .game { grid-template-columns: 1fr; }
+  .game { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; }
+  .game .left { display: contents; }
+  .game .right { position: static; order: 2; --tile: 2.3rem; }
+  .players-box { order: 3; margin-top: 0; }
   .home .intro h1 { font-size: 2rem; }
   .key { height: 2.8rem; font-size: 0.95rem; }
 }
+.size-btn[aria-pressed='true'] span { background: #fff; }
