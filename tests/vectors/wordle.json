@@ -1,0 +1,11 @@
+[
+  {"secret": "KALEM", "guess": "KALEM", "pattern": "GGGGG"},
+  {"secret": "KALEM", "guess": "MELEK", "pattern": "YBGGY"},
+  {"secret": "ELMAS", "guess": "ASLAN", "pattern": "BYYGB"},
+  {"secret": "İNCİR", "guess": "İNSAN", "pattern": "GGBBB"},
+  {"secret": "KILIÇ", "guess": "KİLİM", "pattern": "GBGBB"},
+  {"secret": "BALIK", "guess": "AAAAA", "pattern": "BGBBB"},
+  {"secret": "KEDİ", "guess": "DİKE", "pattern": "YYYY"},
+  {"secret": "ARABA", "guess": "BABAA", "pattern": "YYBYG"},
+  {"secret": "ŞEKER", "guess": "EKŞİR", "pattern": "YYYBG"}
+]
