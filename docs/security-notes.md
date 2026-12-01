@@ -20,3 +20,9 @@
   çizene (çizim ve gösterim aşamasında) ya da tur bittikten sonra herkese gönderilir.
 - Başkalarının tahmin metni hiçbir istemciye gönderilmez, yalnızca renk desenleri gider.
 - `web/js/config.js` içindeki anahtar *publishable* anahtardır ve herkese açık olabilir.
+
+## Sözlüğün yüklenmesi
+
+Doğrulama sözlüğü (`data/dictionary.txt`) Supabase'e, sunucunun `http` uzantısıyla bu depodan
+çekilerek yüklenir: `supabase/seed/load_dictionary_from_github.sql`. Bu uzantı `extensions`
+şemasındadır ve istemci rolleri çağıramaz.
