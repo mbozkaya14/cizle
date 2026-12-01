@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Çizle</title>
+  <meta name="description" content="Çiz, harf harf tahmin et: grubunuza özel çok oyunculu kelime oyunu.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233e9c6b'/><text x='16' y='23' font-size='20' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'>Ç</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="logo" href="#/" aria-label="Çizle ana sayfa"><span class="tile-mini" style="background:var(--g)">Ç</span>izle</a>
+      <div class="prefs">
+        <button class="btn quiet small" id="pref-sound" type="button" aria-pressed="true">Ses açık</button>
+        <button class="btn quiet small" id="pref-hc" type="button" aria-pressed="false">Yüksek kontrast</button>
+      </div>
+    </header>
+    <main id="view"></main>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
