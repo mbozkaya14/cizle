@@ -1,0 +1,177 @@
+# Çizim havuzu kaynağı. Biçim: "kategori zorluk: kelime kelime ..."
+# Zorluk: 1 = tek nesne, herkes tanır; 2 = biraz ayrıntı ister; 3 = sahne ya da soyutlamaya yakın.
+# scripts/validate-pool.mjs bu dosyayı okur, sözlükte olmayan ve 4–7 harf dışındaki kelimeleri eler
+# ve data/word_pool.csv dosyasını üretir.
+
+hayvan 1: kedi köpek inek koyun keçi tavuk horoz ördek balık fare aslan maymun tavşan yılan eşek deve penguen kelebek zebra panda yunus balina kirpi tilki karga kuzu civciv timsah zürafa kaplan kartal baykuş örümcek karınca sincap papağan yengeç ahtapot salyangoz kurbağa dinozor
+hayvan 2: geyik leylek tavus hindi buzağı kanguru midye karides sazan hamsi solucan böcek ceylan kunduz sırtlan çakal leopar çita lama manda öküz boğa martı serçe kumru bülbül kanarya akbaba şahin pelikan kuğu sıçan yarasa akrep çekirge tırtıl koala gergedan istakoz kertenkele kurt
+hayvan 3: porsuk jaguar puma alpaka bizon atmaca ejderha pire kene vaşak samur tapir mamut sülük denizatı iguana mürekkep gelincik kartal ispinoz turna toygar keklik sansar alageyik antilop bufalo hipopotam kirpi kobay tukan bukalemun yaban
+
+yiyecek 1: elma armut muz çilek kiraz karpuz kavun üzüm portakal limon havuç domates biber patates soğan ekmek peynir yumurta pasta kurabiye dondurma pizza çorba makarna pilav simit börek hamburger süt bal çikolata şeker patlıcan salatalık mısır kek lokum tost köfte kebap
+yiyecek 2: ayva erik şeftali kayısı nar incir hurma ananas mandalina greyfurt brokoli lahana karnabahar ıspanak marul pırasa kabak bezelye fasulye nohut mercimek fındık ceviz badem fıstık zeytin sucuk sosis pastırma baklava kadayıf helva sütlaç lahmacun pide mantı dolma sarma omlet krep waffle reçel tereyağı yoğurt ayran limonata kahve çay salata sandviç dürüm kumpir gözleme mısır patlamış turşu ketçap mayonez kraker cips gofret şekerleme pamuk
+yiyecek 3: enginar kereste kuşkonmaz zencefil sarımsak tarçın karabiber nane maydanoz dereotu reyhan kekik hardal sirke tahin pekmez kaymak lor bulgur irmik nişasta maya hamur kepek fıstık lokma tulumba aşure revani güllaç kazandibi künefe tantuni kokoreç midye işkembe paça cacık humus falafel suşi taco
+
+esya 1: masa sandalye kalem kitap defter makas çanta saat gözlük şemsiye anahtar kapı pencere lamba yatak yastık battaniye bardak tabak kaşık çatal bıçak tencere tava çaydanlık ayna tarak sabun havlu top balon oyuncak bebek kutu mum zil bayrak tabure dolap koltuk halı perde vazo çiçek silgi cetvel çekiç fincan sepet kova şişe tepsi
+esya 2: kumbara çekiç tornavida pense testere çivi vida merdiven kova süpürge paspas faraş fener pusula dürbün mıknatıs terazi termometre şişe kavanoz sürahi demlik fincan kepçe rende süzgeç oklava tepsi sepet çuval valiz cüzdan yüzük kolye küpe bilezik taç asa kalkan kılıç zincir kilit kafes çadır hamak beşik salıncak kaydırak tahterevalli çaput iğne iplik düğme fermuar fırça boya tuval palet zarf pul mühür damga kartpostal takvim harita küre mikroskop teleskop
+esya 3: abaküs pergel gönye iskele vinç makara kaldıraç örs körük tezgah tığ şiş yüksük nakış dantel kilim minder sedir şömine baca saksı sulama hortum tırmık kürek çapa orak tırpan saban boyunduruk çan kandil fanus avize şamdan buhurdan tespih seccade sehpa raf etajer konsol komodin gardırop vestiyer paravan
+
+meslek 1: doktor öğretmen polis itfaiyeci aşçı pilot asker çiftçi berber terzi ressam şarkıcı dansçı postacı garson hemşire
+meslek 2: avukat hakim mimar mühendis eczacı veteriner dişçi astronot dalgıç balıkçı kasap fırıncı manav bakkal kuaför marangoz tesisatçı elektrikçi bahçıvan çoban kaptan şoför makinist palyaço sihirbaz hokkabaz akrobat jokey hakem antrenör muhabir spiker fotoğrafçı heykeltıraş kütüphaneci tezgahtar kasiyer
+meslek 3: arkeolog jeolog kimyager fizikçi yazar şair besteci dedektif casus gardiyan bekçi kâhya uşak madenci demirci kalaycı çilingir saatçi kuyumcu gözlükçü nalbant semerci
+
+doga 1: güneş ay yıldız bulut yağmur kar şimşek ağaç çiçek yaprak deniz dağ nehir göl ada orman çöl kum taş kaya ateş rüzgar gül lale papatya kaktüs mantar
+doga 2: volkan şelale mağara vadi tepe ova kıyı plaj dalga gelgit buzul buzdağı kasırga hortum fırtına sis dolu çığ deprem toprak çamur yosun saman diken sarmaşık palmiye çam meşe söğüt kavak çınar zeytin kozalak meşe palamut dal kök tohum filiz fidan çimen ayçiçeği karanfil menekşe orkide nilüfer zambak sümbül nergis lavanta
+doga 3: kutup tundra savan bataklık resif lagün kanyon yamaç zirve uçurum boğaz körfez yarımada takımada gezegen meteor galaksi bulutsu tutulma şafak gurup ufuk ekvator meridyen pusula fosil kristal elmas zümrüt yakut safir inci mercan lav magma krater
+
+ulasim 1: araba otobüs tren uçak gemi bisiklet motosiklet kamyon taksi tekne helikopter roket balon traktör ambulans itfaiye
+ulasim 2: metro tramvay vapur feribot yelkenli kano kayık sandal denizaltı zeplin paraşüt kızak kaykay paten scooter minibüs dolmuş kamyonet karavan römork vinç buldozer ekskavatör forklift teleferik füniküler limuzin cip
+ulasim 3: fayton kağnı araba gondol katamaran yat şilep tanker planör deltakanat hovercraft mekik uydu sonda köprü tünel otoban kavşak liman havalimanı istasyon peron rıhtım iskele
+
+spor 1: futbol basketbol voleybol tenis yüzme koşu kayak boks golf bowling satranç dama okçuluk sörf dalış
+spor 2: hentbol beyzbol badminton güreş judo karate eskrim jimnastik halter bisiklet kürek yelken binicilik kriket ragbi hokey curling dart bilardo maraton triatlon tırmanış paraşüt kano rafting
+spor 3: sumo cirit polo pentatlon kickboks aikido taekvondo yoga pilates akrobasi parkur
+
+mekan 1: okul ev hastane park market kale saray cami kilise köprü bahçe havuz plaj sinema tiyatro müze kütüphane fırın lokanta otel çiftlik ahır kümes
+mekan 2: stadyum havalimanı istasyon liman fabrika ofis banka postane eczane karakol itfaiye kreş üniversite laboratuvar akvaryum lunapark sirk kamp kulübe çadır mağara değirmen kuyu çeşme meydan pazar çarşı hamam türbe anıt heykel kule gökdelen apartman villa yalı köşk
+mekan 3: rasathane planetaryum kervansaray medrese kütüphane konservatuvar mahkeme meclis cezaevi tersane rafineri santral baraj sera ambar silo hangar sığınak zindan labirent amfi teras balkon bodrum mahzen 
+
+giyim 1: şapka gömlek pantolon etek elbise ceket mont kazak çorap ayakkabı çizme terlik eldiven atkı bere kemer kravat pijama mayo şort
+giyim 2: palto yelek hırka sweatshirt tişört kot kasket fular şal bandana önlük tulum takım smokin abiye gelinlik peçe yaka cep kol düğme bot sandalet patik topuklu çanta 
+giyim 3: fes sarık kaftan kimono sari pelerin cübbe zırh miğfer korse jartiyer papyon manşet kolluk tozluk getr kepenek yağmurluk
+
+vucut 1: göz kulak burun ağız el ayak kol bacak saç diş dil parmak kalp yüz kafa diz omuz karın sırt
+vucut 2: kaş kirpik dudak çene yanak alın boyun dirsek bilek avuç tırnak topuk göğüs bel kalça iskelet kafatası beyin akciğer mide böbrek kas kemik damar
+vucut 3: omurga kaburga leğen karaciğer pankreas dalak bağırsak gırtlak retina iris alyuvar akyuvar hücre
+
+muzik 1: gitar piyano davul keman flüt trompet saksafon zil mikrofon
+muzik 2: bağlama ud kanun ney darbuka def zurna kaval mızıka akordeon arp çello kontrbas tuba trombon klarnet obua org kemençe tef marakas kastanyet ksilofon ziller nota metronom kulaklık hoparlör plak kaset
+muzik 3: orkestra koro senfoni opera bale konser sahne perde maestro baget diyapazon porte anahtar gramofon pikap amfi
+
+teknoloji 1: telefon bilgisayar televizyon radyo kamera robot saat klavye fare tablet pil ampul
+teknoloji 2: yazıcı tarayıcı monitör hoparlör kulaklık priz kablo modem anten uydu drone buzdolabı fırın mikser blender ütü süpürge klima vantilatör kombi şofben asansör 
+teknoloji 3: çip işlemci devre transistör lazer hologram mıknatıs jeneratör türbin batarya sensör radar sonar barkod algoritma
+
+# --- ek liste (sözlük türetmelerinden sonra) ---
+hayvan 1: sinek goril midilli gaga kanat kuyruk yuva
+hayvan 2: domuz levrek boynuz pençe yele toynak kabuk guguk kumru tüy babun yavru fok baykuş
+hayvan 3: çupra palamut uskumru vatoz orfoz ringa saka ibibik çaylak doğan puhu sülün termit yusufçuk
+
+yiyecek 1: kivi bisküvi poğaça avokado mango sandviç
+yiyecek 2: turp pancar kereviz bamya roka ahududu vişne kestane leblebi menemen açma çörek puding jöle soda gazoz biftek pirinç somun salam kaşar külah
+yiyecek 3: börülce tere kavurma güveç musakka kısır şurup boza salep şerbet pirzola erişte bazlama yufka lavaş kuskus jambon gevrek dut
+
+esya 1: kupa kase fırça kağıt mektup tahta resim uçurtma kibrit balta düdük hediye maske biberon emzik para boya kalemlik makas
+esya 2: lavabo musluk tuvalet tebeşir zımba bant bavul torba poşet çerçeve tablo poster topaç misket bilye kukla domino kart sandık hazine çakmak cezve termos testi varil fıçı kovan huni tuzluk peçete yorgan çarşaf askı mandal leğen kazma matkap halat rozet madalya paket kurdele fiyonk peruk kostüm yelpaze baston dosya klasör pastel kumanda
+esya 3: ataş zımpara kese afiş flama zar matara maşrapa küp bidon kevgir spatula merdane havan örtü tas çit keser urgan ödül konfeti bez çek ajanda iletki
+
+meslek 1: kral kraliçe prens prenses korsan cadı dede nine anne baba çocuk balıkçı postacı şarkıcı dansçı
+meslek 2: fırıncı dişçi simitçi çaycı kahveci sütçü baloncu çiçekçi kitapçı oduncu boyacı camcı halıcı denizci kaleci sporcu cambaz şövalye kovboy uzaylı melek cüce peri hayalet vampir gelin damat balerin aile kardeş
+meslek 3: saatçi demirci kalaycı semerci madenci besteci fizikçi kömürcü nöbetçi golcü okçu güreşçi binici koşucu yüzücü zombi dev sürücü sunucu
+
+doga 1: dünya damla ırmak
+doga 2: uzay duman dere okyanus kumsal çakıl patika çalı petek köpük gece gölge ışık leylak yasemin mimoza manolya ortanca
+doga 3: buz pınar kaynak delta yayla bayır polen nektar girdap akıntı mevsim bahar gündüz sabah akşam esinti kırağı şebboy
+
+ulasim 2: vagon pedal kask plaka otopark benzin lastik dümen pervane bilet durak sokak tabela
+ulasim 3: yaya cadde otoyol levha bariyer gişe
+
+spor 1: raket paten
+spor 2: file pinpon forma krampon podyum sopa hedef salto takla şınav dambıl ağırlık penaltı basket pota çember seksek tavla
+spor 3: ring lobut nişan kement amut barfiks korner ofsayt smaç körebe langırt okey piyon vezir
+
+mekan 1: mutfak banyo duvar sınıf
+mekan 2: salon koridor garaj çatı tavan kantin kafe pastane otogar şehir piramit kubbe minare taht büfe
+mekan 3: depo zemin kasaba ağıl tapınak hendek motel klinik stüdyo galeri atölye borsa konak pist arena sauna
+
+giyim 2: atlet bluz kaban toka eşarp bornoz gecelik bikini
+giyim 3: tayt tunik parka kürk tülbent türban rugan nalın takunya çarık şnorkel
+
+vucut 1: bıyık sakal
+vucut 2: örgü topuz yumruk gözyaşı kahkaha uyku
+vucut 3: perçem kakül ense baldır ciğer gülüş esneme öksürük rüya horlama
+
+muzik 1: şarkı dans
+muzik 2: türkü ninni halay horon alkış çubuk
+muzik 3: tambur lavta santur bendir çalpara marş vals tango zeybek solist
+
+teknoloji 1: ekran
+teknoloji 2: mesaj video kumanda yazıcı flaş daktilo
+teknoloji 3: fiş şarj sinyal disket teyp telgraf faks şifre virüs
+
+# --- üçüncü liste ---
+hayvan 1: dana tekir kangal
+hayvan 2: oğlak sığır katır tasma
+hayvan 3: malak tosun teke kısrak aygır sıpa tazı buldok sarman kaniş
+
+yiyecek 1: meyve lolipop
+yiyecek 2: sebze tatlı sofra ızgara mangal döner başak buğday
+yiyecek 3: yemek macun akide muşmula arpa yulaf çeltik piknik
+
+esya 1: bina şato kanepe sıra olta kare üçgen daire koni nokta kasa alarm posta yapboz kazan kupa
+esya 2: pastel çekmece kapak sünger abajur çakı soba odun kömür yumak elips çizgi spiral değnek büyüteç metre motor tasma
+esya 3: açacak tıpa uzatma aplik hokka kartuş toner delgeç kama hançer mızrak dikiş kumaş desen iksir bulmaca kantar şerit çanak dişli cıvata mercek
+
+meslek 1: adam kadın
+meslek 2: oğlan insan büyücü
+meslek 3: çekici
+
+doga 1: kartopu yonca yangın
+doga 2: kütük çayır tarla
+doga 3: budak reçine ladin selvi servi akasya ıhlamur erguvan bostan ekin
+
+ulasim 1: trafik
+ulasim 3: filika mavna kadırga kalyon
+
+spor 3: atlama uçma okuma yazma boyama koşma
+
+mekan 2: mağaza dükkan parti
+mekan 3: vitrin sergi fuar panayır kanal bent sarnıç düğün tatil kutlama balo şenlik gösteri yarış yarışma gezi macera bayram
+
+vucut 1: surat
+giyim 2: bone dizlik
+giyim 3: duvak galoş mokasen kaşkol
+
+vucut 2: gamze
+vucut 3: yara bandaj alçı sargı nabız
+
+muzik 2: müzik çalgı
+muzik 3: cura kopuz melodi ritim
+
+# --- dördüncü liste ---
+hayvan 2: kobra rakun karaca kalamar
+hayvan 3: kuzgun kokarca vizon engerek piton
+
+yiyecek 2: kakao pankek spagetti lazanya turta
+yiyecek 3: tarhana keşkül cezerye kömbe ekler kefir şalgam hoşaf
+
+esya 1: nazar
+esya 2: boncuk ıslık koli kürdan elek çömlek şampuan jilet karne
+esya 3: muska broş kordon tokmak megafon döşek şilte hasır küfe zembil heybe çıkın bohça çeyiz kundak pankart pano satır nacak çırpıcı sahan lenger sini klozet sifon ödev sınav diploma
+
+meslek 2: kapıcı satıcı yolcu izci avcı öğrenci işçi usta sultan padişah
+meslek 3: müşteri hasta seyirci elçi kalfa çırak patron müdür başkan paşa
+
+doga 2: dolunay hilal vaha altın gümüş
+doga 3: serap sarkıt dikit bakır demir petrol yansıma sağanak çisenti taşkın heyelan tsunami
+
+ulasim 3: midibüs kapsül tandem
+
+giyim 3: takke çıtçıt kopça salopet süveter frak
+
+mekan 3: yurt çardak veranda avlu kaplıca ılıca marina burç geçit
+
+# --- beşinci liste ---
+hayvan 3: yüzgeç
+yiyecek 3: kaju pestil
+esya 2: kanca baret sapan halka direk bank fıskiye
+esya 3: tılsım büyü sihir fişek balya pulluk dirgen fide keski mengene mala rulo fritöz buzluk fatura makbuz kiler
+meslek 2: hostes
+meslek 3: trol kuklacı kayakçı sörfçü patenci tenisçi golfçü boksör
+doga 3: yörünge
+spor 3: gülle disk yoyo
+giyim 3: kapüşon
+mekan 3: yılbaşı kabin gümrük
+doga 3: kayın ardıç defne mersin funda kamış liken eğrelti zakkum ısırgan
+esya 2: kepçe kilim tencere
+esya 3: kuşak palamar ibrik güğüm semaver maltız tandır kepenk panjur yelkovan sarkaç sırık
+mekan 3: mandıra

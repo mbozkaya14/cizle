@@ -1,0 +1,10 @@
+data/dictionary.txt, Zemberek-NLP projesinin sözlük dosyalarından
+(morphology/src/main/resources/tr/master-dictionary.dict ve non-tdk.dict)
+türetilmiştir. scripts/build-dictionary.mjs bu kaynaklara Türkçe düzenli
+türetmeleri (-CI, -LIK, -MA, -ICI) ekler.
+
+Zemberek-NLP
+Copyright 2018 Ahmet A. Akın, Mehmet D. Akın
+Licensed under the Apache License, Version 2.0
+https://github.com/ahmetaa/zemberek-nlp
+http://www.apache.org/licenses/LICENSE-2.0
