@@ -5,6 +5,7 @@ import { getClient, ensureSession } from '../net/supabase.js';
 import { joinRoomChannel } from '../net/channel.js';
 import { createClock } from '../lib/clock.js';
 import { createRoomStore } from '../state/room-store.js';
+import { createSendQueue } from '../lib/send-queue.js';
 import { CLIENT_CFG } from '../config.js';
 import { prefs } from './prefs.js';
 import { sound } from './sound.js';
@@ -23,6 +24,7 @@ export async function mountRoom(container, me) {
   const timers = [];
   const listeners = new Set();
   let channel = null;
+  const outbox = createSendQueue();
   let view = null;
   let viewKind = null;
   let closed = false;
@@ -59,7 +61,7 @@ export async function mountRoom(container, me) {
     /** Görünümler kanal olaylarını dinler. */
     onEvent(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** İstemciden istemciye yayın; gönderenin oyuncu kimliği eklenir. */
-    send(event, payload = {}) { return channel?.send(event, { ...payload, pid: me.playerId }); },
+    send(event, payload = {}) { return outbox.send(event, { ...payload, pid: me.playerId }); },
     handleError,
     leave: async () => {
       try { await api.leaveRoom(me.roomId); } catch { /* yine de çık */ }
@@ -103,9 +105,13 @@ export async function mountRoom(container, me) {
       view?.presence?.(ctx.online);
     },
     onStatus(status) {
-      if (status === 'SUBSCRIBED') store.refresh().catch(handleError);
+      if (status !== 'SUBSCRIBED') return;
+      store.refresh().catch(handleError);
+      // İlk bağlantıda ve her yeniden bağlanmada tuval yeniden istenir.
+      view?.onSubscribed?.();
     },
   });
+  outbox.ready(channel);
 
   const beat = () => api.heartbeat(me.roomId).then(() => { sleepNotice?.(); sleepNotice = null; }).catch(handleError);
   beat();

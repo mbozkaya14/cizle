@@ -103,7 +103,9 @@ export class DrawingCanvas {
 
   pointerDown(e) {
     if (!this.editable || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.drawing) return; // ikinci parmak / avuç yok sayılır
     e.preventDefault();
+    this.pointerId = e.pointerId;
     try { this.el.setPointerCapture(e.pointerId); } catch { /* sentetik olaylarda olmayabilir */ }
     const meta = { c: this.tool === 'eraser' ? '#ffffff' : this.color, w: /** @type {0|1|2} */ (this.size), t: /** @type {'pen'|'eraser'} */ (this.tool) };
     const sid = this.batcher.begin(meta);
@@ -113,13 +115,13 @@ export class DrawingCanvas {
   }
 
   pointerMove(e) {
-    if (!this.drawing) return;
+    if (!this.drawing || e.pointerId !== this.pointerId) return;
     e.preventDefault();
     this.addPoint(this.point(e));
   }
 
   pointerUp(e) {
-    if (!this.drawing) return;
+    if (!this.drawing || e.pointerId !== this.pointerId) return;
     e.preventDefault();
     this.finishStroke();
   }

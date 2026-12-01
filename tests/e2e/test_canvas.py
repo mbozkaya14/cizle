@@ -85,3 +85,31 @@ def test_not_editable_ignores_pointer(browser, base_url):
     drag(page, '#b', [(0.1, 0.1), (0.5, 0.5)])
     assert page.evaluate('window.__canvases.b.strokes().length') == 0
     ctx.close()
+
+
+def test_second_pointer_is_ignored(browser, base_url):
+    ctx, page = open_page(browser, base_url)
+    box = page.locator('#a').bounding_box()
+    page.evaluate('''([x, y, w, h]) => {
+      const el = document.querySelector('#a');
+      const ev = (type, id, fx, fy) => el.dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: 'touch', clientX: x + w * fx, clientY: y + h * fy, bubbles: true, cancelable: true, buttons: 1 }));
+      ev('pointerdown', 1, 0.1, 0.1);
+      ev('pointermove', 1, 0.2, 0.2);
+      ev('pointerdown', 2, 0.9, 0.9);   // avuç / ikinci parmak
+      ev('pointermove', 2, 0.8, 0.8);
+      ev('pointerup', 2, 0.8, 0.8);
+      ev('pointermove', 1, 0.3, 0.3);
+      ev('pointerup', 1, 0.3, 0.3);
+    }''', [box['x'], box['y'], box['width'], box['height']])
+    page.wait_for_timeout(100)
+    strokes = page.evaluate('window.__canvases.a.strokes()')
+    assert len(strokes) == 1
+    assert all(x < 0.5 and y < 0.5 for x, y in strokes[0]['p']), strokes[0]['p']
+    ctx.close()
+
+
+def test_read_only_canvas_allows_page_scroll(browser, base_url):
+    ctx, page = open_page(browser, base_url)
+    assert page.evaluate("getComputedStyle(document.querySelector('#b')).touchAction") == 'auto'
+    ctx.close()

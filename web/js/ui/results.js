@@ -19,9 +19,10 @@ export function mountResults(container, ctx) {
       </div>
       <p class="muted" data-ref="note" style="margin-top:0.75rem"></p>
     </section>`));
+  const root = /** @type {HTMLElement} */ (container.querySelector('.board'));
   const ref = (n) => container.querySelector(`[data-ref="${n}"]`);
   const again = container.querySelector('[data-act="again"]');
-  container.addEventListener('click', (e) => {
+  root.addEventListener('click', (e) => {
     const act = /** @type {HTMLElement} */ (e.target).closest('[data-act]')?.getAttribute('data-act');
     if (act === 'again') api.playAgain(me.roomId).then(() => ctx.store.refresh()).catch((err) => toast(errorText(err)));
     if (act === 'leave') ctx.leave();

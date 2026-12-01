@@ -32,10 +32,11 @@ for f in "$ROOT"/supabase/migrations/*.sql; do apply "$f"; done
 apply "$ROOT/tests/sql/fixture_words.sql"
 apply "$ROOT/tests/sql/helpers.sql"
 
-if [ "$#" -gt 0 ]; then FILES=("$@"); else FILES=("$ROOT"/tests/sql/*.test.sql); fi
+if [ "$#" -gt 0 ]; then FILES=("$@"); else FILES=("$ROOT"/tests/sql/*.test.sql "$ROOT"/tests/sql/*.test.sh); fi
 FAILED=0
 for t in "${FILES[@]}"; do
-  if out="$("${PSQL[@]}" -f "$t" 2>&1)"; then
+  if [[ "$t" == *.sh ]]; then run_one=(env PSQL_DIR="$DIR" PSQL_PORT="$PORT" bash -c 'PSQL=(psql -h "$PSQL_DIR" -p "$PSQL_PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X); source "$0"' "$t"); else run_one=("${PSQL[@]}" -f "$t"); fi
+  if out="$("${run_one[@]}" 2>&1)"; then
     echo "ok   $(basename "$t")"
   else
     echo "FAIL $(basename "$t")"

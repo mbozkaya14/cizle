@@ -5,6 +5,7 @@ import { createKeyboard } from './keyboard.js';
 import { keyToLetter, normalizeWord } from '../lib/turkish.js';
 import { mergeKeyStates } from '../lib/wordle.js';
 import { CLIENT_CFG } from '../config.js';
+import { createTickScheduler } from '../lib/tick-scheduler.js';
 import { DIFFICULTY, GUESS_REASONS, errorText } from './messages.js';
 import { toast } from './toast.js';
 
@@ -51,6 +52,7 @@ export function mountGame(container, ctx) {
         </div>
       </div>
     </section>`));
+  const root = /** @type {HTMLElement} */ (container.querySelector('.game'));
 
   const ref = (n) => /** @type {HTMLElement} */ (container.querySelector(`[data-ref="${n}"]`));
   const canvasEl = /** @type {HTMLCanvasElement} */ (container.querySelector('canvas'));
@@ -69,7 +71,11 @@ export function mountGame(container, ctx) {
   let toolColor = PALETTE[0];
   let toolSize = 1;
   let tool = 'pen';
-  const scheduled = new Set();
+  let alive = true;
+  const ticker = createTickScheduler({
+    run: () => api.tick(me.roomId).then(() => ctx.store.refresh()),
+    jitterMs: CLIENT_CFG.tickJitterMs,
+  });
   const bubbles = new Map();
   let raf = 0;
 
@@ -147,12 +153,21 @@ export function mountGame(container, ctx) {
   }
 
   // --- tıklamalar ---
-  container.addEventListener('click', (e) => {
+  root.addEventListener('click', (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     const react = t.closest('[data-react]')?.getAttribute('data-react');
     if (react) { ctx.send('reaction', { emoji: react }); showBubble(me.playerId, react); return; }
     const opt = t.closest('[data-option]')?.getAttribute('data-option');
-    if (opt != null) { api.chooseWord(turnId, Number(opt)).then(() => ctx.store.refresh()).catch((err) => toast(errorText(err))); return; }
+    if (opt != null) {
+      const buttons = [...root.querySelectorAll('[data-option]')];
+      if (buttons.some((b) => /** @type {HTMLButtonElement} */ (b).disabled)) return;
+      buttons.forEach((b) => { /** @type {HTMLButtonElement} */ (b).disabled = true; });
+      api.chooseWord(turnId, Number(opt)).then(() => ctx.store.refresh()).catch((err) => {
+        buttons.forEach((b) => { /** @type {HTMLButtonElement} */ (b).disabled = false; });
+        toast(errorText(err));
+      });
+      return;
+    }
     const act = t.closest('[data-act]')?.getAttribute('data-act');
     if (act === 'leave') ctx.leave();
     if (act === 'undo') canvas.undo();
@@ -186,15 +201,11 @@ export function mountGame(container, ctx) {
     if (!REACTIONS.includes(emoji)) return;
     bubbles.set(pid, emoji);
     renderPlayers();
-    setTimeout(() => { if (bubbles.get(pid) === emoji) { bubbles.delete(pid); renderPlayers(); } }, 2000);
+    setTimeout(() => { if (alive && bubbles.get(pid) === emoji) { bubbles.delete(pid); renderPlayers(); } }, 2000);
   }
 
   // --- süre ve tick ---
-  function scheduleTick(key) {
-    if (scheduled.has(key)) return;
-    scheduled.add(key);
-    setTimeout(() => api.tick(me.roomId).then(() => ctx.store.refresh()).catch(() => {}), Math.random() * CLIENT_CFG.tickJitterMs);
-  }
+  const scheduleTick = (key) => ticker.schedule(key);
 
   function frame() {
     raf = requestAnimationFrame(frame);
@@ -369,7 +380,12 @@ export function mountGame(container, ctx) {
       renderPlayers();
     },
     presence() {},
+    /** Kanal (yeniden) bağlandığında tuvali çizenden iste. */
+    onSubscribed() {
+      if (state?.turn && !state.me.is_drawer) ctx.send('canvas_sync_request', {});
+    },
     unmount() {
+      alive = false;
       cancelAnimationFrame(raf);
       off();
       document.removeEventListener('keydown', onKeyDown);

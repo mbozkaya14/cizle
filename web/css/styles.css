@@ -157,9 +157,9 @@ input[type='text']:focus { border-color: var(--primary); }
 .canvas-wrap { position: relative; }
 .canvas-wrap canvas {
   display: block; width: 100%; aspect-ratio: 4 / 3; background: #fff;
-  border: 2px solid var(--ink); border-radius: var(--radius-m); touch-action: none;
+  border: 2px solid var(--ink); border-radius: var(--radius-m); touch-action: auto;
 }
-.canvas-wrap canvas.editable { cursor: crosshair; }
+.canvas-wrap canvas.editable { cursor: crosshair; touch-action: none; }
 .overlay {
   position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem;
   background: rgba(243, 246, 250, 0.92); border-radius: var(--radius-m); text-align: center;

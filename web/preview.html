@@ -13,7 +13,7 @@
     const iso = (ms) => new Date(Date.now() + ms).toISOString();
     const P = (id, nickname, color, score, seat, extra = {}) => ({ id, nickname, color, score, seat, active: true, is_me: false, ...extra });
     const players = [P('a', 'Deniz', '#2f6fdb', 34, 1), P('b', 'Ayşe', '#e4572e', 41, 2), P('c', 'Ali', '#3e9c6b', 28, 3), P('d', 'Mert', '#7b4fd1', 12, 4, { active: false })];
-    const meId = { cizen: 'a', secim: 'a' }[ekran] || 'c';
+    const meId = { cizen: 'a', secim: 'a', 'lobi-sahip': 'a' }[ekran] || 'c';
     players.forEach((p) => { p.is_me = p.id === meId; });
     const room = { id: 'r', code: 'KRT4Z', status: 'playing', owner_player_id: 'a', turn_seconds: 90, target_score: 120, categories: ['hayvan', 'yiyecek', 'esya', 'doga'] };
     const turn = { id: 't1', turn_no: 7, phase: 'drawing', drawer_player_id: 'a', watcher_player_id: null, word_length: 5,
@@ -28,19 +28,23 @@
     if (ekran === 'izleyici') { state.turn = { ...turn, watcher_player_id: 'c' }; state.me = { ...me, is_watcher: true, attempts_left: null, guesses: [] }; }
     if (ekran === 'sonuc') state.turn = { ...turn, phase: 'reveal', phase_deadline: iso(4000), word: 'KALEM',
       results: [{ player_id: 'b', solved: true, attempts: 3, points: 7 }, { player_id: 'c', solved: false, attempts: 6, points: 0 }] };
-    if (ekran === 'lobi') { state.room = { ...room, status: 'lobby' }; state.turn = null; players[0].is_me = true; players[2].is_me = false; state.me = { ...me, player_id: 'a' }; }
+    if (ekran === 'lobi' || ekran === 'lobi-sahip') { state.room = { ...room, status: 'lobby' }; state.turn = null; players[0].is_me = true; players[2].is_me = false; state.me = { ...me, player_id: 'a' }; }
     if (ekran === 'raunt') { state.room = { ...room, status: 'finished' };
       state.leaderboard = [...players].sort((x, y) => y.score - x.score).map((p, i) => ({ player_id: p.id, nickname: p.nickname, color: p.color, score: p.score, rank: i + 1 })); }
+    window.__calls = []; window.__sent = [];
     const ok = async () => ({ status: 'ok', attempt: 3, pattern: 'GGGGG', solved: true, points: 8, attempts_left: 3 });
     const ctx = {
-      api: new Proxy({}, { get: () => ok }), me: { code: 'KRT4Z', roomId: 'r', playerId: meId },
+      api: new Proxy({}, { get: (_, name) => (...args) => { window.__calls.push(name); return ok(...args); } }), me: { code: 'KRT4Z', roomId: 'r', playerId: meId },
       clock: { remainingMs: (d) => Math.max(0, Date.parse(d) - Date.now()), serverNow: () => Date.now() },
-      sound: { solved() {}, turnStart() {} }, send() {}, onEvent() { return () => {}; },
+      sound: { solved() {}, turnStart() {} }, send(ev, p) { window.__sent.push([ev, p]); }, onEvent() { return () => {}; },
       store: { refresh: async () => {} }, leave() {}, handleError() {},
     };
     const mount = { lobby: mountLobby, playing: mountGame, finished: mountResults }[state.room.status];
-    const v = mount(document.getElementById('view'), ctx);
+    const container = document.getElementById('view');
+    let v = mount(container, ctx);
     v.update(state);
+    window.__view = v;
+    window.__remount = () => { v.unmount(); container.replaceChildren(); v = mount(container, ctx); v.update(state); window.__view = v; };
     window.__ready = true;
   </script>
 </body>

@@ -43,13 +43,14 @@ export function mountLobby(container, ctx) {
         <p class="muted" data-ref="startnote"></p>
       </div>
     </section>`));
+  const root = /** @type {HTMLElement} */ (container.querySelector('.lobby'));
   const ref = (n) => container.querySelector(`[data-ref="${n}"]`);
   const startBtn = container.querySelector('[data-act="start"]');
   let state = null;
 
   const run = (p) => p.catch((e) => toast(errorText(e)));
 
-  container.addEventListener('click', (e) => {
+  root.addEventListener('click', (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     const act = t.closest('[data-act]')?.getAttribute('data-act');
     if (!act || !state) return;
@@ -69,7 +70,7 @@ export function mountLobby(container, ctx) {
       run(api.removeRoomWord(me.roomId, t.dataset.w).then(() => ctx.store.refresh()));
     }
   });
-  container.addEventListener('change', (e) => {
+  root.addEventListener('change', (e) => {
     const t = /** @type {HTMLInputElement} */ (e.target);
     if (t.name === 'target') saveSettings({ target: Number(t.value) });
     if (t.name === 'cat') {
