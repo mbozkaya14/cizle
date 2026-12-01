@@ -1,0 +1,16 @@
+name: Supabase'i uyanık tut
+# Ücretsiz Supabase projeleri bir hafta kullanılmazsa duraklatılır. 3 günde bir hafif bir istek gönderilir.
+on:
+  schedule:
+    - cron: '41 7 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: server_now çağrısı
+        run: |
+          URL=$(grep -oP "SUPABASE_URL = '\K[^']+" web/js/config.js)
+          KEY=$(grep -oP "SUPABASE_PUBLISHABLE_KEY = '\K[^']+" web/js/config.js)
+          curl -fsS -X POST "$URL/rest/v1/rpc/server_now" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

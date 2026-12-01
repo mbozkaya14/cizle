@@ -1,0 +1,20 @@
+name: Uçtan uca test (canlı)
+on:
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Üç oyunculu raunt
+        env:
+          CIZLE_LIVE: '1'
+          CIZLE_BROWSER_CHANNEL: ''
+          CIZLE_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          pip install pytest playwright
+          python -m playwright install --with-deps chromium
+          python -m pytest tests/e2e/test_multiplayer.py -v

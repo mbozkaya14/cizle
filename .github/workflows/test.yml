@@ -1,0 +1,29 @@
+name: Testler
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript testleri
+        run: npm test
+      - name: Veritabanı testleri (geçici Postgres 16)
+        env:
+          PG_BIN: /usr/lib/postgresql/16/bin
+        run: bash scripts/run-sql-tests.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tuval testleri
+        env:
+          CIZLE_BROWSER_CHANNEL: ''
+        run: |
+          pip install pytest playwright
+          python -m playwright install --with-deps chromium
+          (cd web && python -m http.server 8080 &) && sleep 1
+          python -m pytest tests/e2e/test_canvas.py -v

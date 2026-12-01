@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, readdirSync, unlinkSync, mkdirSync } from 
 const root = new URL('../', import.meta.url);
 const seedDir = new URL('supabase/seed/', root);
 mkdirSync(seedDir, { recursive: true });
-for (const f of readdirSync(seedDir)) if (f.endsWith('.sql')) unlinkSync(new URL(f, seedDir));
+for (const f of readdirSync(seedDir)) if (/^(dictionary_\d+|word_pool)\.sql$/.test(f)) unlinkSync(new URL(f, seedDir));
 
 const esc = (s) => s.replaceAll("'", "''");
 const CHUNK = 2000;
