@@ -1,0 +1,21 @@
+[
+  {"in": "kalem", "out": "KALEM"},
+  {"in": "ilim", "out": "İLİM"},
+  {"in": "ılık", "out": "ILIK"},
+  {"in": " Kâğıt ", "out": "KAĞIT"},
+  {"in": "hâlâ", "out": "HALA"},
+  {"in": "şeker", "out": "ŞEKER"},
+  {"in": "ÇÖĞÜŞ", "out": "ÇÖĞÜŞ"},
+  {"in": "İzmir", "out": "İZMİR"},
+  {"in": "IŞIK", "out": "IŞIK"},
+  {"in": "İZMIR", "out": "İZMIR"},
+  {"in": "îmân", "out": "İMAN"},
+  {"in": "ûmumî", "out": "UMUMİ"},
+  {"in": "quiz", "out": null},
+  {"in": "iki kelime", "out": null},
+  {"in": "", "out": null},
+  {"in": "   ", "out": null},
+  {"in": "ab1c", "out": null},
+  {"in": "kedi!", "out": null},
+  {"in": "wxyz", "out": null}
+]
