@@ -9,6 +9,9 @@
 /** @param {number} v */
 const q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000;
 
+/** Bir noktayı 0..1 aralığına sıkıştırıp 4 ondalığa yuvarlar (gönderilen değerle aynı). */
+export const quantizePoint = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {[number, number]} */ ([q(x), q(y)]);
+
 let sidCounter = 0;
 function newSid() {
   sidCounter = (sidCounter + 1) % 1e6;

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuval testi</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+  <!-- Yalnızca testte kullanılır; GitHub Pages paketine girmez. -->
+  <div class="app">
+    <div class="canvas-wrap"><canvas id="a" data-testid="canvas"></canvas></div>
+    <div style="height:1400px"></div>
+    <div class="canvas-wrap"><canvas id="b"></canvas></div>
+  </div>
+  <script type="module">
+    import { DrawingCanvas } from './js/ui/canvas.js';
+    const b = new DrawingCanvas(document.getElementById('b'), { editable: false, batchMs: 30 });
+    const a = new DrawingCanvas(document.getElementById('a'), {
+      editable: true, batchMs: 30,
+      onStrokeMsg: (event, payload) => b.applyRemote(event, payload),
+    });
+    window.__canvases = { a, b };
+    window.__ready = true;
+  </script>
+</body>
+</html>
