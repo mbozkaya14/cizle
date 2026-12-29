@@ -2,7 +2,7 @@
 
 ## Supabase güvenlik denetçisi: bilinçli olarak kabul edilen uyarılar
 
-- **RLS açık, politika yok** (`rls_enabled_no_policy`, 9 tablo): Bilinçli bir tercih.
+- **RLS açık, politika yok** (`rls_enabled_no_policy`, 13 tablo): Bilinçli bir tercih.
   İstemci rollerinin (`anon`, `authenticated`) tablolar üzerinde hiçbir yetkisi yok.
   Bütün okuma ve yazma `public` şemadaki `SECURITY DEFINER` fonksiyonlarla yapılıyor
   ve bu fonksiyonlar oyuncunun hangi odada olduğunu kendileri kontrol ediyor.
@@ -20,6 +20,12 @@
   çizene (çizim ve gösterim aşamasında) ya da tur bittikten sonra herkese gönderilir.
 - Başkalarının tahmin metni hiçbir istemciye gönderilmez, yalnızca renk desenleri gider.
 - `web/js/config.js` içindeki anahtar *publishable* anahtardır ve herkese açık olabilir.
+
+## Cihaz bağlama kodu
+
+- Kod 6 haneli, 10 dakika geçerli ve tek kullanımlık. Yanlış deneme sınırı (10 dakikada 5)
+  cihaz başına, yani anonim oturum başına sayılır. Yeni anonim oturum açarak sınırı sıfırlamayı
+  Supabase'in IP başına anonim giriş sınırı yavaşlatır; bu ayar yükseltilmemeli.
 
 ## Sözlüğün yüklenmesi
 

@@ -2,7 +2,12 @@
 create schema if not exists test;
 
 create or replace function test.as_user(p_uid uuid) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'is_anonymous', true)::text, true)
+$$;
+
+-- E-postayla giriş yapmış yetişkin (ebeveyn) oturumu.
+create or replace function test.as_adult(p_uid uuid, p_email text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'is_anonymous', false, 'email', p_email)::text, true)
 $$;
 
 create or replace function test.set_now(p_ts timestamptz) returns void language sql as $$
