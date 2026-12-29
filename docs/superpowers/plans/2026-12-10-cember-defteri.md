@@ -114,9 +114,9 @@ tests/
   - `list_my_profiles() returns jsonb [{id, nickname, color}]`
   - `forget_profile_on_device(p_profile_id) returns void`: yalnızca bu cihazla bağı siler, profili silmez.
   - `create_link_code(p_profile_id) returns jsonb {code, expires_at}`: 6 haneli rakam dizisi, 10 dakika geçerli. Yeni kod üretilince o profilin önceki kodları geçersiz olur.
-  - `redeem_link_code(p_code text) returns jsonb {profile_id}`: Hatalar `LINK_CODE_INVALID`, `TOO_MANY_ATTEMPTS`, `DEVICE_PROFILE_LIMIT`. Her başarısız deneme `link_failures` tablosuna yazılır. Kod zaten bu cihazdaki bir profile aitse hata vermez, profil kimliğini döner.
+  - `redeem_link_code(p_code text) returns jsonb {status: 'ok', profile_id}`: Yanlış kod hata fırlatmaz, `{status: 'invalid', reason: 'LINK_CODE_INVALID'}` döner (hata fırlatmak `link_failures` kaydını da geri alırdı). Hatalar `TOO_MANY_ATTEMPTS`, `DEVICE_PROFILE_LIMIT`. Her başarısız deneme `link_failures` tablosuna yazılır. Kod zaten bu cihazdaki bir profile aitse hata vermez, profil kimliğini döner.
 
-- [ ] **Adım 1: Testleri yaz** (`profiles.test.sql`):
+- [x] **Adım 1: Testleri yaz** (`profiles.test.sql`):
   - `create_profile_links_device`
   - `list_my_profiles_only_this_device`
   - `acting_profile_rejects_foreign_profile`: B cihazından A'nın profil kimliğiyle çağrı → `NOT_YOUR_PROFILE`
@@ -128,10 +128,10 @@ tests/
   - `new_code_invalidates_previous`
   - `five_failures_then_too_many_attempts`: 6. deneme doğru kodla bile `TOO_MANY_ATTEMPTS` verir; 10 dk sonra yeniden çalışır.
   - `forget_profile_keeps_profile_for_other_devices`
-- [ ] **Adım 2: Çalıştır, başarısız olduğunu gör:** `bash scripts/run-sql-tests.sh tests/sql/profiles.test.sql` → FAIL
-- [ ] **Adım 3: `0009_profiles.sql`'i yaz.** Kod, kriptografik olarak güvenli bir rastgelelikle üretilir: `gen_random_bytes(4)` ile mod 1.000.000, başına sıfır eklenerek 6 haneye tamamlanır. Kod çakışırsa yeniden üretilir.
-- [ ] **Adım 4: Bütün SQL testlerini çalıştır** → `ALL SQL TESTS PASSED`. Eski testlerin de geçtiğini gör: `cfg` yeniden tanımlandı.
-- [ ] **Adım 5: Commit** `feat: profiller ve cihaz bağlama kodu`
+- [x] **Adım 2: Çalıştır, başarısız olduğunu gör:** `bash scripts/run-sql-tests.sh tests/sql/profiles.test.sql` → FAIL
+- [x] **Adım 3: `0009_profiles.sql`'i yaz.** Kod, kriptografik olarak güvenli bir rastgelelikle üretilir: `gen_random_bytes(4)` ile mod 1.000.000, başına sıfır eklenerek 6 haneye tamamlanır. Kod çakışırsa yeniden üretilir.
+- [x] **Adım 4: Bütün SQL testlerini çalıştır** → `ALL SQL TESTS PASSED`. Eski testlerin de geçtiğini gör: `cfg` yeniden tanımlandı.
+- [x] **Adım 5: Commit** `feat: profiller ve cihaz bağlama kodu`
 
 ---
 

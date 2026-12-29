@@ -23,6 +23,10 @@ export const ERRORS = {
   ANON_DISABLED: 'Sunucuda misafir girişi kapalı. Yöneticiye haber verir misin?',
   SERVER_UNAVAILABLE: 'Sunucuya ulaşılamıyor.',
   NOT_AUTHENTICATED: 'Oturumun yenilenmesi gerekiyor. Sayfayı yenileyip tekrar dene.',
+  NOT_YOUR_PROFILE: 'Bu profil bu cihaza bağlı değil. "Kim oynuyor?" ekranından kendini seç.',
+  DEVICE_PROFILE_LIMIT: 'Bu cihazda en fazla 6 profil olabilir. Önce birini cihazdan kaldır.',
+  LINK_CODE_INVALID: 'Bu kod geçerli değil. Diğer cihazda yeni bir kod alıp tekrar dene.',
+  TOO_MANY_ATTEMPTS: 'Çok fazla yanlış kod denendi. 10 dakika bekleyip tekrar dene.',
 };
 
 export const GUESS_REASONS = {
