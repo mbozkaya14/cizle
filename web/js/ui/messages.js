@@ -6,7 +6,7 @@ export const ERRORS = {
   NICKNAME_TAKEN: 'Bu ad şu an odada kullanılıyor, başka bir ad seçer misin?',
   INVALID_NICKNAME: 'Ad 1 ile 16 karakter arasında olmalı.',
   INVALID_COLOR: 'Bir renk seç.',
-  NOT_OWNER: 'Bunu yalnızca oda sahibi yapabilir.',
+  NOT_OWNER: 'Bunu yalnızca oda sahibi ya da çemberi kuran kişi yapabilir.',
   NOT_IN_ROOM: 'Bu odada değilsin. Kodla yeniden katılabilirsin.',
   NOT_ENOUGH_PLAYERS: 'Başlamak için en az 2 kişi gerekiyor.',
   WRONG_STATUS: 'Oyun şu an bu adımda değil.',
@@ -28,6 +28,16 @@ export const ERRORS = {
   DEVICE_PROFILE_LIMIT: 'Bu cihazda en fazla 6 profil olabilir. Önce birini cihazdan kaldır.',
   LINK_CODE_INVALID: 'Bu kod geçerli değil. Diğer cihazda yeni bir kod alıp tekrar dene.',
   TOO_MANY_ATTEMPTS: 'Çok fazla yanlış kod denendi. 10 dakika bekleyip tekrar dene.',
+  INVALID_NAME: 'Çember adı 1 ile 24 karakter arasında olmalı.',
+  INVALID_EMOJI: 'Çember için tek bir emoji seç ya da boş bırak.',
+  INVITE_INVALID: 'Bu davet bağlantısı artık geçerli değil. Çemberi kuran kişiden yenisini iste.',
+  CIRCLE_FULL: 'Bu çember dolu (en fazla 12 kişi).',
+  PROFILE_CIRCLE_LIMIT: 'Bir kişi en fazla 10 çemberde olabilir. Önce birinden ayrılmak gerekiyor.',
+  NOT_IN_CIRCLE: 'Bu çemberin üyesi değilsin.',
+  NOT_APPROVER: 'İstekleri çemberi kuran kişi onaylar.',
+  REQUEST_NOT_FOUND: 'Bu istek artık beklemiyor. Belki başka biri karar verdi.',
+  NO_MATCH: 'Bu adla eşleşen tek bir üye bulamadık, bu yüzden istek onaylanamaz.',
+  MEMBER_NOT_FOUND: 'Bu kişi artık çemberde değil.',
 };
 
 export const GUESS_REASONS = {

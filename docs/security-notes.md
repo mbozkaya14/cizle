@@ -2,7 +2,7 @@
 
 ## Supabase güvenlik denetçisi: bilinçli olarak kabul edilen uyarılar
 
-- **RLS açık, politika yok** (`rls_enabled_no_policy`, 13 tablo): Bilinçli bir tercih.
+- **RLS açık, politika yok** (`rls_enabled_no_policy`, 16 tablo): Bilinçli bir tercih.
   İstemci rollerinin (`anon`, `authenticated`) tablolar üzerinde hiçbir yetkisi yok.
   Bütün okuma ve yazma `public` şemadaki `SECURITY DEFINER` fonksiyonlarla yapılıyor
   ve bu fonksiyonlar oyuncunun hangi odada olduğunu kendileri kontrol ediyor.
@@ -13,6 +13,11 @@
 - `private` şemasında `authenticated` rolünün yalnızca `USAGE` yetkisi ve tek bir
   fonksiyonu (`private.can_use_topic`) çalıştırma yetkisi var. Bu, `realtime.messages`
   üzerindeki kanal kuralının çalışması için gerekli.
+
+- `get_circle_preview` giriş yapmadan da çağrılabilir. Yalnızca geçerli bir davet jetonuyla
+  çalışır ve yalnızca çemberin adını ve emojisini döner.
+- Çember kanalında (`circle:<id>`) üyeler yalnızca dinler. İstemciden yayın kapalı, çünkü
+  serbest mesajlaşmanın yolunu açardı.
 
 ## Gizli bilgiler
 

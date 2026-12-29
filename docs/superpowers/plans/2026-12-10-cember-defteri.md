@@ -149,13 +149,14 @@ tests/
   - `public.circle_requests(id, circle_id, kind text check (kind in ('join','recovery')), profile_id null, nickname text null, requester_user_id uuid, matched_profile_id null, status text check (status in ('pending','approved','rejected')), created_at, decided_at)`
 - **İç yardımcılar:**
   - `private.is_member(p_circle_id, p_profile_id) returns boolean`: `left_at` boş olan üyelik.
-  - `private.approver_ids(p_circle_id) returns setof uuid` (profil kimlikleri): Kurucu `owner_fallback_days` (7 gün) içinde görülmüşse yalnızca kurucu. Görülmemişse kurucu **ve** etkin üyeler arasında `joined_at` en eski olan.
+  - `private.approver_ids(p_circle_id) returns setof uuid` (profil kimlikleri): Kurucu `owner_fallback_days` (7 gün) içinde görülmüşse yalnızca kurucu. Görülmemişse kurucu **ve** bu süre içinde görülmüş üyeler arasında `joined_at` en eski olan.
+  - `private.end_membership(p_circle_id, p_profile_id)`: Üyeliği bitirir, gerekirse sahipliği devreder. Çağıran çemberi kilitlemiş olmalı. Görev 4 ve 7 de bunu kullanır.
   - `private.circle_bump(p_circle_id)`: `version` artırılır, `realtime.send` ile `circle:<id>` kanalına `state_changed` gönderilir.
 - **RPC'ler:**
-  - `create_circle(p_profile_id, p_name, p_emoji) returns jsonb {circle_id, invite_token, invite_expires_at}`. Hatalar `INVALID_NAME` (1–24 karakter, kırpılarak), `PROFILE_CIRCLE_LIMIT`.
+  - `create_circle(p_profile_id, p_name, p_emoji) returns jsonb {circle_id, invite_token, invite_expires_at}`. Hatalar `INVALID_NAME` (1–24 karakter, kırpılarak), `INVALID_EMOJI`, `PROFILE_CIRCLE_LIMIT`.
   - `get_circle_preview(p_token) returns jsonb {name, emoji}`: `anon` rolüne de açık. Geçersizse `INVITE_INVALID`. Üye bilgisi **içermez**.
-  - `request_join(p_token, p_profile_id) returns jsonb {request_id, status}`: Zaten üyeyse `{status: 'member'}` döner. Hatalar `CIRCLE_FULL`, `PROFILE_CIRCLE_LIMIT`.
-  - `request_recovery(p_token, p_nickname) returns jsonb {request_id}`: profilsiz cihaz çağırabilir. `matched_profile_id`, takma adın `nick_key` ile üyeler arasında eşleştirilmesiyle doldurulur; eşleşmezse boş kalır.
+  - `request_join(p_token, p_profile_id) returns jsonb {request_id, status, circle_id}`: Zaten üyeyse `{status: 'member', circle_id}` döner. `circle_id`, Görev 10'daki onay beklemesi için gerekli. Hatalar `CIRCLE_FULL`, `PROFILE_CIRCLE_LIMIT`.
+  - `request_recovery(p_token, p_nickname) returns jsonb {request_id, circle_id}`: profilsiz cihaz çağırabilir. `matched_profile_id`, takma adın `nick_key` ile üyeler arasında eşleştirilmesiyle doldurulur; eşleşmezse ya da aynı adda birden çok üye varsa boş kalır.
   - `list_requests(p_profile_id, p_circle_id) returns jsonb [{id, kind, nickname, matched: boolean, created_at}]`: Yalnızca onay yetkisi olanlar çağırabilir, değilse `NOT_APPROVER`.
   - `decide_request(p_profile_id, p_request_id, p_approve boolean) returns void`:
     - Onaylanan katılma: üyelik oluşur.
@@ -163,12 +164,12 @@ tests/
   - `renew_invite(p_profile_id, p_circle_id) returns jsonb {invite_token, invite_expires_at}` ve `revoke_invite(p_profile_id, p_circle_id) returns void`: yalnızca kurucu.
   - `transfer_circle_owner(p_profile_id, p_circle_id, p_new_owner_profile_id) returns void`
   - `remove_member(p_profile_id, p_circle_id, p_member_profile_id) returns void`: yalnızca kurucu çağırabilir, kendini çıkaramaz.
-  - `leave_circle(p_profile_id, p_circle_id) returns void`: Ayrılan kurucuysa sahiplik en eski etkin üyeye geçer. Kimse kalmamışsa çember silinmez, sahipsiz kalır.
+  - `leave_circle(p_profile_id, p_circle_id) returns void`: Ayrılan kurucuysa sahiplik en eski etkin üyeye geçer. Kimse kalmamışsa çember silinmez, sahipsiz kalır ve daveti kapanır.
   - `list_my_circles(p_profile_id) returns jsonb [{id, name, emoji, is_owner, member_count, pending_requests, open_cards_to_play}]`. `open_cards_to_play` değeri Görev 4'te doldurulur; bu görevde 0 döner.
   - `get_circle_state(p_profile_id, p_circle_id) returns jsonb {version, circle: {id, name, emoji, owner_profile_id, invite_token: <yalnızca kurucuya>, invite_expires_at}, members: [{profile_id, nickname, color, is_me, is_owner}], can_approve: boolean, pending_request_count}`. Görev 4 bunu `cards`, Görev 7 de `guardians` alanıyla genişletir.
-  - Realtime: `private.can_use_topic` genişletilir ve `circle:<uuid>` konularını da kabul eder. Koşul: çağıranın cihazındaki profillerden biri o çembere üye olmalı.
+  - Realtime: `private.can_use_topic` genişletilir ve `circle:<uuid>` konularını da kabul eder. Koşul: çağıranın cihazındaki profillerden biri o çembere üye olmalı. Üyeler çember kanalını yalnızca dinler, yayın yapamaz.
 
-- [ ] **Adım 1: Testleri yaz:**
+- [x] **Adım 1: Testleri yaz:**
   - `create_circle_owner_is_member`
   - `preview_shows_only_name_and_emoji`: Dönen JSON'un anahtarları tam olarak `name` ve `emoji`.
   - `expired_or_revoked_invite_invalid`: 24 saat + 1 sn sonra ve iptal edildikten sonra `INVITE_INVALID`.
@@ -184,8 +185,8 @@ tests/
   - `leave_by_owner_transfers_ownership`
   - `remove_member_by_owner_only`
   - `circle_topic_member_only`
-- [ ] **Adım 2–4:** Başarısız olduğunu gör, yaz, bütün SQL testlerinin geçtiğini gör.
-- [ ] **Adım 5: Commit** `feat: çemberler, davet ve istekler`
+- [x] **Adım 2–4:** Başarısız olduğunu gör, yaz, bütün SQL testlerinin geçtiğini gör.
+- [x] **Adım 5: Commit** `feat: çemberler, davet ve istekler`
 
 ---
 
