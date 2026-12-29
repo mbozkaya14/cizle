@@ -102,11 +102,20 @@ revoke all on public.profiles, public.profile_devices, private.link_codes, priva
 -- İç yardımcılar
 -- ---------------------------------------------------------------------------
 
+-- Çocuk cihazının anonim oturumu. E-postayla giriş yapmış ebeveyn oturumu çocuk cihazı sayılmaz.
+create or replace function private.child_uid() returns uuid
+language plpgsql stable set search_path = '' as $$
+declare u uuid := private.uid();
+begin
+  if (auth.jwt() ->> 'is_anonymous') is distinct from 'true' then perform private.err('CHILD_SESSION_REQUIRED'); end if;
+  return u;
+end $$;
+
 -- İşlemi yapan profil. Çağıranın cihazına bağlı değilse NOT_YOUR_PROFILE.
 create or replace function private.acting_profile(p_profile_id uuid) returns public.profiles
 language plpgsql set search_path = '' as $$
 declare
-  u uuid := private.uid();
+  u uuid := private.child_uid();
   p public.profiles;
 begin
   update public.profiles set last_seen_at = private.now()
@@ -141,7 +150,7 @@ end $$;
 create or replace function public.create_profile(p_nickname text, p_color text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  u uuid := private.uid();
+  u uuid := private.child_uid();
   t timestamptz := private.now();
   pid uuid;
 begin
@@ -157,15 +166,17 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'nickname', p.nickname, 'color', p.color)
                             order by d.created_at, p.id), '[]'::jsonb)
     from public.profile_devices d join public.profiles p on p.id = d.profile_id
-   where d.user_id = private.uid()
+   where d.user_id = private.child_uid()
 $$;
 
--- Yalnızca bu cihazla bağı siler; profil ve diğer cihazları kalır.
+-- Yalnızca bu cihazla bağı ve bu cihazın ürettiği bekleyen kodları siler; profil ve diğer cihazları kalır.
 create or replace function public.forget_profile_on_device(p_profile_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.acting_profile(p_profile_id);
-  delete from public.profile_devices where profile_id = p_profile_id and user_id = private.uid();
+  delete from public.profile_devices where profile_id = p_profile_id and user_id = private.child_uid();
+  delete from private.link_codes
+   where profile_id = p_profile_id and created_by = private.child_uid() and used_at is null;
 end $$;
 
 create or replace function public.create_link_code(p_profile_id uuid) returns jsonb
@@ -181,7 +192,7 @@ begin
     -- gen_random_uuid güvenli rastgelelik kullanır; ilk 8 hanesi (32 bit) tümüyle rastgeledir.
     c := lpad((('x' || left(gen_random_uuid()::text, 8))::bit(32)::bigint % 1000000)::text, 6, '0');
     insert into private.link_codes(code, profile_id, created_by, expires_at)
-    values (c, p_profile_id, private.uid(), exp) on conflict (code) do nothing;
+    values (c, p_profile_id, private.child_uid(), exp) on conflict (code) do nothing;
     exit when found;
   end loop;
   return jsonb_build_object('code', c, 'expires_at', exp);
@@ -191,7 +202,7 @@ end $$;
 create or replace function public.redeem_link_code(p_code text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  u uuid := private.uid();
+  u uuid := private.child_uid();
   t timestamptz := private.now();
   window_start timestamptz := t - make_interval(mins => (private.cfg() ->> 'link_code_failure_window_minutes')::int);
   lc private.link_codes;

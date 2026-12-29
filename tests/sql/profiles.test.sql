@@ -3,6 +3,7 @@
 \set C '''00000000-0000-0000-0000-00000000000c'''
 \set D '''00000000-0000-0000-0000-00000000000d'''
 \set E '''00000000-0000-0000-0000-00000000000e'''
+\set F '''00000000-0000-0000-0000-00000000000f'''
 begin;
 select test.set_now('2030-01-01 12:00:00+00');
 
@@ -125,4 +126,31 @@ select test.eq(jsonb_array_length(public.list_my_profiles()), 1, 'forget_removes
 select test.raises(format($$ select private.acting_profile(%L) $$, :'pa'), 'NOT_YOUR_PROFILE', 'forgotten_device_cannot_act');
 select test.as_user(:A);
 select test.eq((private.acting_profile(:'pa')).id, :'pa'::uuid, 'forget_profile_keeps_profile_for_other_devices');
+
+-- guardian_session_is_not_a_child_device: e-postalı oturum çocuk işlemi yapamaz, kod da harcanmaz
+select test.as_user(:A);
+select public.create_link_code(:'pa') ->> 'code' as code7 \gset
+select test.as_adult(:F, 'f@example.com');
+select test.raises($$ select public.create_profile('Anne', '#112233') $$, 'CHILD_SESSION_REQUIRED', 'guardian_cannot_create_profile');
+select test.raises(format($$ select public.redeem_link_code(%L) $$, :'code7'), 'CHILD_SESSION_REQUIRED', 'guardian_cannot_redeem');
+select test.raises($$ select public.list_my_profiles() $$, 'CHILD_SESSION_REQUIRED', 'guardian_cannot_list_profiles');
+select test.as_adult(:A, 'a@example.com');
+select test.raises(format($$ select private.acting_profile(%L) $$, :'pa'), 'CHILD_SESSION_REQUIRED', 'guardian_cannot_act_even_if_linked');
+select set_config('request.jwt.claims', json_build_object('sub', :A, 'role', 'authenticated')::text, true);
+select test.raises($$ select public.list_my_profiles() $$, 'CHILD_SESSION_REQUIRED', 'missing_anonymous_claim_rejected');
+select test.as_user(:F);
+select test.eq(public.redeem_link_code(:'code7') ->> 'profile_id', :'pa', 'guardian_rejection_does_not_consume_code');
+
+-- forget_revokes_codes_created_on_this_device
+select public.create_link_code(:'pa') ->> 'code' as code8 \gset
+select public.forget_profile_on_device(:'pa');
+select test.eq(public.redeem_link_code(:'code8') ->> 'reason', 'LINK_CODE_INVALID', 'forget_revokes_codes_created_on_this_device');
+
+-- forget_keeps_codes_created_on_other_devices
+select test.as_user(:A);
+select public.create_link_code(:'pa') ->> 'code' as code9 \gset
+select test.as_user(:E);
+select public.forget_profile_on_device(:'pa');
+select test.as_user(:F);
+select test.eq(public.redeem_link_code(:'code9') ->> 'profile_id', :'pa', 'forget_keeps_codes_created_on_other_devices');
 rollback;

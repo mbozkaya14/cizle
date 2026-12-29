@@ -108,11 +108,12 @@ tests/
   - `public.profile_devices(profile_id, user_id, created_at, pk(profile_id, user_id))`
   - `private.link_codes(code text pk, profile_id, created_by uuid, expires_at, used_at)`
   - `private.link_failures(user_id, at)`
+- **İç yardımcı:** `private.child_uid() returns uuid`: Oturum anonim değilse (ebeveyn girişi) `CHILD_SESSION_REQUIRED` hatası verir. Bütün çocuk işlemleri `private.uid()` yerine bunu kullanır.
 - **İç yardımcı:** `private.acting_profile(p_profile_id uuid) returns public.profiles`. Profil çağıranın cihazına bağlı değilse `NOT_YOUR_PROFILE` hatası verir. Ayrıca `last_seen_at` alanını günceller.
 - **RPC'ler** (`authenticated`):
   - `create_profile(p_nickname text, p_color text) returns jsonb {profile_id}`: profili oluşturup bu cihaza bağlar. Cihazda zaten 6 profil varsa `DEVICE_PROFILE_LIMIT`.
   - `list_my_profiles() returns jsonb [{id, nickname, color}]`
-  - `forget_profile_on_device(p_profile_id) returns void`: yalnızca bu cihazla bağı siler, profili silmez.
+  - `forget_profile_on_device(p_profile_id) returns void`: yalnızca bu cihazla bağı siler, profili silmez. Bu cihazın o profil için ürettiği bekleyen kodlar da iptal olur.
   - `create_link_code(p_profile_id) returns jsonb {code, expires_at}`: 6 haneli rakam dizisi, 10 dakika geçerli. Yeni kod üretilince o profilin önceki kodları geçersiz olur.
   - `redeem_link_code(p_code text) returns jsonb {status: 'ok', profile_id}`: Yanlış kod hata fırlatmaz, `{status: 'invalid', reason: 'LINK_CODE_INVALID'}` döner (hata fırlatmak `link_failures` kaydını da geri alırdı). Hatalar `TOO_MANY_ATTEMPTS`, `DEVICE_PROFILE_LIMIT`. Her başarısız deneme `link_failures` tablosuna yazılır. Kod zaten bu cihazdaki bir profile aitse hata vermez, profil kimliğini döner.
 
