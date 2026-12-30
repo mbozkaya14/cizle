@@ -235,7 +235,7 @@ tests/
       results: <yalnızca closed: [{profile_id, solved, attempts, points}]> }
     ```
     **İpuçları kişiye özeldir:** tahmin edenin yanlış deneme sayısı 3 olduysa `hint_positions[1]` açılır; 5 olduysa ve kelime 6 harf ya da daha uzunsa `hint_positions[2]` de açılır.
-  - `submit_card_guess(p_profile_id, p_card_id, p_guess) returns jsonb`. Dönüş biçimi odadaki `submit_guess` ile aynı, ek olarak `hints` alanı var. Hız bonusu yok. Çember dışından ya da sonradan katılan biri de tahmin edebilir, ama yalnızca `card_eligible` üyeleri kapanma koşuluna sayılır.
+  - `submit_card_guess(p_profile_id, p_card_id, p_guess) returns jsonb`. Dönüş biçimi odadaki `submit_guess` ile aynı, ek olarak `hints` alanı var. Hız bonusu yok. `private.acting_profile(p_profile_id)` denetiminden sonra kartın çemberinde `private.is_member(circle_id, p_profile_id)` ile etkin üyelik doğrulanır; üye olmayan, onay bekleyen veya ayrılmış profil `NOT_IN_CIRCLE` alır (tahmin, puan, kart durumu ve çember sürümü değişmez). Kart açıldıktan sonra onaylanıp etkin üye olan profil, kart açıkken normal tahmin kurallarıyla oynayabilir; ancak `card_eligible` listesine eklenmez. Yalnızca kart açıldığındaki `card_eligible` üyelerinden hâlâ üye olanlar kapanma koşuluna sayılır.
   - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` doldurulur, bump yapılır.
   - **Kapanma koşulu** (her tahminden sonra ve üye ayrılınca kontrol edilir): `card_eligible` listesinde olup hâlâ üye kalan herkes kelimeyi bulmuşsa ya da 6 hakkını bitirmişse kart kapanır.
   - `hide_card(p_profile_id, p_card_id) returns void`: herhangi bir üye çağırabilir. Kart `hidden` olur.
@@ -258,7 +258,8 @@ tests/
   - `hint_after_third_wrong`, `second_hint_after_fifth_wrong_only_long_words`, `hints_are_per_viewer`
   - `card_closes_when_all_eligible_done`
   - `card_closes_when_remaining_eligible_done_after_member_leaves` (İnceleme Odağı 4)
-  - `late_joiner_can_play_but_does_not_block_close`
+  - `nonmember_cannot_submit_card_guess`: Çağıran cihazına bağlı geçerli bir profil, çember dışındayken, katılma isteği onay beklerken ve üyeliği bittikten sonra açık karta tahmin gönderemez (`NOT_IN_CIRCLE`); tahmin, puan, kart durumu ve çember sürümü değişmez.
+  - `late_joiner_can_play_but_does_not_block_close`: Kart açıldıktan sonra katılma isteği onaylanan profil açık karta geçerli bir tahmin gönderebilir; `card_eligible` listesine eklenmez. Kartı bitirmemiş olsa da kalan başlangıç üyeleri bitirince kart kapanır.
   - `hide_card_hides_for_members`, `restore_by_owner_only`, `delete_by_drawer_or_owner`, `departed_drawer_can_delete_own_card`
   - `delete_profile_cascades_cards_and_guesses`, `delete_profile_of_owner_moves_ownership`, `departed_member_shown_as_former`
   - `custom_word_owner_becomes_watcher`
