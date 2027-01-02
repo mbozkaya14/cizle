@@ -48,4 +48,9 @@ select test.as_user(:A);
 select version as vc from public.circles where id=:'cid' \gset
 select test.eq(public.submit_card_drawing(:'pa',:'card','{"v":1,"d":10,"s":[{"c":"#FF8800","w":1,"t":"pen","p":[100,200,0,-100,100,10]}]}')->>'status','closed','same_upload_retry_after_card_closes');
 select test.eq((select version from public.circles where id=:'cid'),:'vc'::bigint,'closed_retry_does_not_bump');
+-- Gizlenmiş kayıt da tekrar yüklenmez ve geri açılmaz.
+select public.hide_card(:'pa',:'card');
+select version as vh from public.circles where id=:'cid' \gset
+select test.eq(public.submit_card_drawing(:'pa',:'card','{"v":1,"d":10,"s":[{"c":"#FF8800","w":1,"t":"pen","p":[100,200,0,-100,100,10]}]}')->>'status','hidden','same_upload_retry_after_hidden');
+select test.eq((select version from public.circles where id=:'cid'),:'vh'::bigint,'hidden_retry_does_not_bump_or_restore');
 rollback;

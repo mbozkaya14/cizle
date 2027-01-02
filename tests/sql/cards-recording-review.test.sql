@@ -46,17 +46,19 @@ select test.eq((select version from public.circles where id=:'cid'),:'v0'::bigin
 select test.eq((select status from public.cards where id=:'card'),'drawing','invalid_recording_leaves_drawing');
 select test.ok(not exists(select 1 from private.card_strokes where card_id=:'card'),'invalid_recording_does_not_store');
 select test.ok(not exists(select 1 from public.card_eligible where card_id=:'card'),'invalid_recording_does_not_create_eligible');
--- 90.000 sayı: sıkıştırılmış JSON yaklaşık 180 KB, jsonb::text yaklaşık 270 KB.
--- İkinci, gerçek sınırı aşan geçerli kayıt reddedilmeli.
+-- Aynı JSON.stringify biçiminde tam 204.800 ve 204.801 bayt.
+-- 102.369 sayı, ilk x=10000; sonraki x/y/t farklarının tümü 0.
 create temp table review_recordings(kind text primary key, data jsonb);
 insert into review_recordings
 select kind,jsonb_build_object('v',1,'d',10,'s',jsonb_build_array(
- jsonb_build_object('c','#FF8800','w',1,'t','pen','p',to_jsonb(array_fill(0,array[n])))))
-from (values ('within',90000),('over',105000)) as sizes(kind,n);
-select test.ok((select octet_length(replace(data::text,' ','')) < 204800 and octet_length(data::text)>204800 from review_recordings where kind='within'),'fixture_compact_below_limit_but_jsonb_text_above');
+ jsonb_build_object('c','#FF8800','w',1,'t','pen','p',to_jsonb(array[10000,origin_y,0] || array_fill(0,array[102366])))))
+from (values ('within',0),('over',10)) as sizes(kind,origin_y);
+select test.ok((select octet_length(data::text)>204800 from review_recordings where kind='within'),'fixture_jsonb_text_above_limit');
+select test.eq((select octet_length(replace(data::text,' ','')) from review_recordings where kind='within'),204800,'fixture_exact_size_matches_compact_js');
+select test.eq((select octet_length(replace(data::text,' ','')) from review_recordings where kind='over'),204801,'fixture_one_byte_over_limit');
 select test.raises(format('select public.submit_card_drawing(%L,%L,%L::jsonb)',:'pa',:'card',(select data from review_recordings where kind='over')),'DRAWING_TOO_LARGE','compact_record_over_limit_rejected');
 select test.eq(public.submit_card_drawing(:'pa',:'card',(select data from review_recordings where kind='within'))->>'status','open','compact_record_within_limit_accepted');
-select test.eq((select bytes from private.card_strokes where card_id=:'card'),(select octet_length(replace(data::text,' ','')) from review_recordings where kind='within'),'stored_bytes_match_compact_json');
+select test.eq((select bytes from private.card_strokes where card_id=:'card'),204800,'stored_bytes_match_compact_json');
 select test.as_user(:B);
 select test.eq(public.get_card(:'pb',:'card')->'recording',(select data from review_recordings where kind='within'),'valid_recording_roundtrips');
 rollback;

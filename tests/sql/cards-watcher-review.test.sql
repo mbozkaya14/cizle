@@ -38,6 +38,25 @@ select test.eq((select count(*)::int from public.card_guesses where card_id=:'ca
 select test.as_user(:C);
 select public.submit_card_guess(:'pc',:'card','MASAL');
 select test.eq((select status from public.cards where id=:'card'),'closed','returning_watcher_does_not_block_close');
+-- Yeniden katılma yükleme öncesindeyse de açılış uygunluğuna girmez.
+select test.as_user(:A);
+select public.start_card(:'pa',:'cid')->>'card_id' as card_before_open \gset
+update private.card_secrets set options=jsonb_build_array(jsonb_build_object('word','MASAL','difficulty',2,'custom_owner',:'pb'::uuid)) where card_id=:'card_before_open';
+select test.as_user(:B);
+select public.leave_circle(:'pb',:'cid');
+select test.as_user(:A);
+select public.choose_card_word(:'pa',:'card_before_open',0);
+select test.as_user(:B);
+select public.request_join(:'tok',:'pb')->>'request_id' as rb3 \gset
+select test.as_user(:A);
+select public.decide_request(:'pa',:'rb3',true);
+select public.submit_card_drawing(:'pa',:'card_before_open','{"v":1,"d":0,"s":[]}');
+select test.ok(not exists(select 1 from public.card_eligible where card_id=:'card_before_open' and profile_id=:'pb'),'watcher_rejoined_before_open_not_eligible');
+select test.as_user(:B);
+select test.raises(format('select public.submit_card_guess(%L,%L,%L)',:'pb',:'card_before_open','MASAL'),'NOT_GUESSER','watcher_rejoined_before_open_cannot_guess');
+select test.as_user(:C);
+select public.submit_card_guess(:'pc',:'card_before_open','MASAL');
+select test.eq((select status from public.cards where id=:'card_before_open'),'closed','watcher_rejoined_before_open_does_not_block');
 -- Üyelik bitmesi ve profilin tamamen silinmesi farklıdır.
 select test.as_user(:A);
 select public.start_card(:'pa',:'cid')->>'card_id' as deleted_owner_card \gset
