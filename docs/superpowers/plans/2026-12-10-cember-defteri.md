@@ -234,18 +234,19 @@ tests/
       patterns: { "<profile_id>": ["GYB..", ...] },
       results: <yalnızca closed: [{profile_id, solved, attempts, points}]> }
     ```
+    `me.is_eligible` oynama izni değil, yalnızca kapanma koşuluna dahil olmayı belirtir. Sonradan gelen etkin üyeler de oynayabilir. `solved_count`, `drawer_points` ve `watcher_points` kart puanlarını taşır.
     **İpuçları kişiye özeldir:** tahmin edenin yanlış deneme sayısı 3 olduysa `hint_positions[1]` açılır; 5 olduysa ve kelime 6 harf ya da daha uzunsa `hint_positions[2]` de açılır.
   - `submit_card_guess(p_profile_id, p_card_id, p_guess) returns jsonb`. Dönüş biçimi odadaki `submit_guess` ile aynı, ek olarak `hints` alanı var. Hız bonusu yok. `private.acting_profile(p_profile_id)` denetiminden sonra kartın çemberinde `private.is_member(circle_id, p_profile_id)` ile etkin üyelik doğrulanır; üye olmayan, onay bekleyen veya ayrılmış profil `NOT_IN_CIRCLE` alır (tahmin, puan, kart durumu ve çember sürümü değişmez). Kart açıldıktan sonra onaylanıp etkin üye olan profil, kart açıkken normal tahmin kurallarıyla oynayabilir; ancak `card_eligible` listesine eklenmez. Yalnızca kart açıldığındaki `card_eligible` üyelerinden üyeliği kesintisiz sürenler kapanma koşuluna sayılır.
-  - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` doldurulur, bump yapılır.
+  - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` doldurulur, bump yapılır. Süresi dolan kartlar çember/kart okunurken de kapanır; zamanlanmış kapanış Görev 15'te, bildirimler Görev 8'de uygulanır.
   - **Kapanma koşulu** (her tahminden sonra ve üye ayrılınca kontrol edilir): `card_eligible` listesinde olup üyeliği kesintisiz süren herkes kelimeyi bulmuşsa ya da 6 hakkını bitirmişse kart kapanır. Ayrılanın kaydına `withdrawn_at` yazılır; tekrar onaylansa da kartı bekletmez, ancak açıkken oynayabilir.
   - `hide_card(p_profile_id, p_card_id) returns void`: herhangi bir üye çağırabilir. Kart `hidden` olur.
-  - `restore_card(p_profile_id, p_card_id) returns void`: yalnızca kurucu. Kart önceki durumuna döner: `closes_at` geçmişse `closed`, geçmemişse `open`.
+  - `restore_card(p_profile_id, p_card_id) returns void`: yalnızca kurucu. Kart kapanmışsa, süresi dolmuşsa veya beklenen tahmincilerin tümü bitirmişse `closed`, aksi halde `open` olur. Gizli kart açık kart sınırına dahil değildir; aynı çemberde başka bir açık kart varsa açık duruma geri getirme `OPEN_CARD_EXISTS` verir.
   - `delete_card(p_profile_id, p_card_id) returns void`: çizen ya da kurucu silebilir. Çizen çemberden ayrılmış olsa bile kendi kartını silebilir.
   - `delete_my_profile(p_profile_id) returns void`: Profil, bütün cihaz bağları, kartları (çizgi kayıtlarıyla) ve tahminleri silinir. Kurucuysa, sahiplik önce en eski etkin üyeye geçer.
   - Ayrılmış üyeler `get_card` ve defterde `nickname: null, former: true` olarak döner; arayüz bunu "eski üye" olarak gösterir.
   - `get_circle_state` genişletilir: `cards: [{id, status, drawer_profile_id, word_length, opened_at, closes_at, played_by_me: boolean, my_solved, is_mine}]`. Yalnızca açık kartlarla `choosing`/`drawing` durumundaki kendi kartlarını içerir. `list_my_circles.open_cards_to_play` da doldurulur.
 
-- [ ] **Adım 1: Testleri yaz:**
+- [x] **Adım 1: Testleri yaz:**
   - `start_card_gives_three_options`
   - `one_open_card_per_profile`, `same_profile_can_open_card_in_another_circle`: Aynı çemberde ikinci açık kart reddedilir; başka çemberde açık kart oluşturulabilir.
   - `draw_deadline_90s`
@@ -263,8 +264,8 @@ tests/
   - `hide_card_hides_for_members`, `restore_by_owner_only`, `delete_by_drawer_or_owner`, `departed_drawer_can_delete_own_card`
   - `delete_profile_cascades_cards_and_guesses`, `delete_profile_of_owner_moves_ownership`, `departed_member_shown_as_former`
   - `custom_word_owner_becomes_watcher`
-- [ ] **Adım 2–4:** Başarısız olduğunu gör, yaz, bütün SQL testleri ve `profile-guard` geçsin.
-- [ ] **Adım 5: Commit** `feat: zaman içinde süren kartlar`
+- [x] **Adım 2–4:** Başarısız olduğunu gör, yaz, bütün SQL testleri ve `profile-guard` geçsin.
+- [x] **Adım 5: Commit** `feat: zaman içinde süren kartlar`
 
 ---
 
