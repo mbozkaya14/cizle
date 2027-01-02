@@ -3,6 +3,61 @@
 create index cards_defter_month_idx on public.cards(circle_id,closed_at,id)
   where status='closed';
 
+-- 0011'deki kapanış kaydı, defterin ay sınırı için mantıksal zamana bağlanır.
+-- Erken tamamlanan kart gerçek tamamlanma anını, süresi dolan kart son
+-- tahmin süresini alır. Cron veya ilk okuma geç kalsa da ay değişmez.
+create or replace function private.close_card(p_card_id uuid) returns void
+language plpgsql set search_path = '' as $$
+declare cid uuid; t timestamptz;
+begin
+  select circle_id into cid from public.cards where id=p_card_id;
+  if not found then return; end if;
+  perform 1 from public.circles where id=cid for update;
+  t := private.now();
+  update public.cards set status='closed',closed_at=coalesce(closed_at,least(t,closes_at))
+    where id=p_card_id and status='open';
+  if found then perform private.circle_bump(cid); end if;
+end $$;
+
+-- Gizli kartlar kendiliğinden görünür olmaz; geri getirme aynı zaman kuralını
+-- kullanır ve önceden kapanmış kartın tarihini korur.
+create or replace function public.restore_card(p_profile_id uuid,p_card_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare cid uuid; c public.cards; t timestamptz; should_close boolean;
+begin
+  perform private.acting_profile(p_profile_id);
+  cid := private.card_circle(p_card_id);
+  perform private.lock_owned_circle(cid,p_profile_id);
+  c := private.lock_card(p_card_id);
+  if c.status<>'hidden' then perform private.err('WRONG_STATUS'); end if;
+  t := private.now();
+  should_close := c.closed_at is not null or c.closes_at<=t or private.card_all_done(c.id);
+  if not should_close and exists (
+    select 1 from public.cards k where k.circle_id=cid and k.drawer_profile_id=c.drawer_profile_id
+      and k.status in ('choosing','drawing','open')
+  ) then perform private.err('OPEN_CARD_EXISTS'); end if;
+  update public.cards set status=case when should_close then 'closed' else 'open' end,
+    closed_at=case when should_close then coalesce(c.closed_at,least(t,c.closes_at)) else null end,
+    hidden_by=null where id=p_card_id;
+  perform private.close_ready_cards(cid);
+  perform private.circle_bump(cid);
+end $$;
+
+-- Çağıranın çember yetkisi ve kilidi doğrulanmış olmalıdır. Okuma gerçek
+-- etkinliktir, fakat tek başına Realtime sürümünü artırmaz.
+create or replace function private.touch_defter_circle(p_circle_id uuid) returns void
+language sql set search_path = '' as $$
+  update public.circles set last_activity_at=greatest(last_activity_at,private.now())
+  where id=p_circle_id
+$$;
+
+create or replace function private.prepare_defter_read(p_circle_id uuid) returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform private.close_ready_cards(p_circle_id);
+  perform private.touch_defter_circle(p_circle_id);
+end $$;
+
 create or replace function private.defter_month_bounds(p_month text)
 returns table(start_at timestamptz,end_at timestamptz)
 language plpgsql stable set search_path = '' as $$
@@ -44,29 +99,40 @@ begin
   perform private.acting_profile(p_profile_id);
   perform private.lock_member_circle(p_circle_id,p_profile_id);
   select * into bounds from private.defter_month_bounds(p_month);
+  perform private.prepare_defter_read(p_circle_id);
   return private.defter_rows(p_circle_id,bounds.start_at,bounds.end_at);
 end $$;
 
 create or replace function public.get_card_recordings(p_profile_id uuid,p_card_ids uuid[])
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare cid uuid;
+declare cid uuid; allowed uuid[] := '{}'::uuid[];
 begin
   perform private.acting_profile(p_profile_id);
   -- Tekrarlanan veya bilinmeyen kimlikler de istek sınırına dahildir.
   if cardinality(p_card_ids)>12 then perform private.err('TOO_MANY'); end if;
   -- Çok çemberli okuma diğer çok çemberli RPC'lerle aynı sırada kilitlenir.
-  -- Yetkisiz/gizli/açık kart kimlikleri sonucu etkilemez, varlıkları açığa çıkmaz.
+  -- Süresi dolmuş açık kartlar kapanabilir; gizli/yetkisiz kartlar yok sayılır.
   for cid in select distinct c.circle_id from public.cards c
-      where c.id=any(p_card_ids) and c.status='closed' and private.is_member(c.circle_id,p_profile_id)
+      where c.id=any(p_card_ids) and c.status in ('open','closed') and private.is_member(c.circle_id,p_profile_id)
       order by c.circle_id
   loop
     perform 1 from public.circles where id=cid for update;
+    if not private.is_member(cid,p_profile_id) then continue; end if;
+    perform private.close_ready_cards(cid);
+    -- Gerçekten dönülebilen kayıt varsa ziyaret say. Bilinmeyen/açık/gizli
+    -- kimliklerle başka bir çemberin etkinlik süresi uzatılamaz.
+    if exists (select 1 from public.cards c join private.card_strokes s on s.card_id=c.id
+        where c.circle_id=cid and c.id=any(p_card_ids) and c.status='closed') then
+      perform private.touch_defter_circle(cid);
+      allowed := array_append(allowed,cid);
+    end if;
   end loop;
   return (
     select coalesce(jsonb_object_agg(c.id::text,s.data),'{}'::jsonb)
     from public.cards c join private.card_strokes s on s.card_id=c.id
-    where c.id=any(p_card_ids) and c.status='closed' and private.is_member(c.circle_id,p_profile_id)
+    where c.id=any(p_card_ids) and c.status='closed' and c.circle_id=any(allowed)
+      and private.is_member(c.circle_id,p_profile_id)
   );
 end $$;
 
@@ -76,6 +142,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform private.acting_profile(p_profile_id);
   perform private.lock_member_circle(p_circle_id,p_profile_id);
+  perform private.prepare_defter_read(p_circle_id);
   return (
     select coalesce(jsonb_agg(month_key order by month_key desc),'[]'::jsonb)
     from (select distinct to_char(c.closed_at at time zone 'Europe/Istanbul','YYYY-MM') as month_key
@@ -174,6 +241,7 @@ begin
   perform private.acting_profile(p_profile_id);
   perform private.lock_member_circle(p_circle_id,p_profile_id);
   select * into bounds from private.defter_month_bounds(p_month);
+  perform private.prepare_defter_read(p_circle_id);
   if private.now()<bounds.end_at then
     return jsonb_build_object('month',p_month,'ready',false,'titles','[]'::jsonb);
   end if;

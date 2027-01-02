@@ -240,10 +240,10 @@ tests/
     `me.is_eligible` oynama izni değil, yalnızca kapanma koşuluna dahil olmayı belirtir. Sonradan gelen etkin üyeler de oynayabilir. `solved_count`, `drawer_points` ve `watcher_points` kart puanlarını taşır.
     **İpuçları kişiye özeldir:** tahmin edenin yanlış deneme sayısı 3 olduysa `hint_positions[1]` açılır; 5 olduysa ve kelime 6 harf ya da daha uzunsa `hint_positions[2]` de açılır.
   - `submit_card_guess(p_profile_id, p_card_id, p_guess) returns jsonb`. Dönüş biçimi odadaki `submit_guess` ile aynı, ek olarak `hints` alanı var. Hız bonusu yok. `private.acting_profile(p_profile_id)` denetiminden sonra kartın çemberinde `private.is_member(circle_id, p_profile_id)` ile etkin üyelik doğrulanır; üye olmayan, onay bekleyen veya ayrılmış profil `NOT_IN_CIRCLE` alır (tahmin, puan, kart durumu ve çember sürümü değişmez). Kart açıldıktan sonra onaylanıp etkin üye olan profil, kart açıkken normal tahmin kurallarıyla oynayabilir; ancak `card_eligible` listesine eklenmez. Yalnızca kart açıldığındaki `card_eligible` üyelerinden üyeliği kesintisiz sürenler kapanma koşuluna sayılır.
-  - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` doldurulur, bump yapılır. Süresi dolan kartlar çember/kart okunurken de kapanır; zamanlanmış kapanış Görev 15'te, bildirimler Görev 8'de uygulanır.
+  - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` erken bitişte gerçek tamamlanma anı, süre dolduysa `closes_at` olur; bump yapılır. Görev 5 bu mantıksal kapanış zamanını defter ayı için korur. Süresi dolan kartlar çember/kart/defter/albüm okunurken de kapanır; zamanlanmış kapanış Görev 15'te, bildirimler Görev 8'de uygulanır.
   - **Kapanma koşulu** (her tahminden sonra ve üye ayrılınca kontrol edilir): `card_eligible` listesinde olup üyeliği kesintisiz süren herkes kelimeyi bulmuşsa ya da 6 hakkını bitirmişse kart kapanır. Ayrılanın kaydına `withdrawn_at` yazılır; tekrar onaylansa da kartı bekletmez, ancak açıkken oynayabilir.
   - `hide_card(p_profile_id, p_card_id) returns void`: herhangi bir üye çağırabilir. Kart `hidden` olur.
-  - `restore_card(p_profile_id, p_card_id) returns void`: yalnızca kurucu. Kart kapanmışsa, süresi dolmuşsa veya beklenen tahmincilerin tümü bitirmişse `closed`, aksi halde `open` olur. Gizli kart açık kart sınırına dahil değildir; aynı çemberde başka bir açık kart varsa açık duruma geri getirme `OPEN_CARD_EXISTS` verir.
+  - `restore_card(p_profile_id, p_card_id) returns void`: yalnızca kurucu. Kart kapanmışsa, süresi dolmuşsa veya beklenen tahmincilerin tümü bitirmişse `closed`, aksi halde `open` olur. Önceden kapanmış kartın tarihi korunur; gizliyken süresi dolmuş kart geri getirilirse kapanış tarihi `closes_at` olur. Gizli kart açık kart sınırına dahil değildir; aynı çemberde başka bir açık kart varsa açık duruma geri getirme `OPEN_CARD_EXISTS` verir.
   - `delete_card(p_profile_id, p_card_id) returns void`: çizen ya da kurucu silebilir. Çizen çemberden ayrılmış olsa bile kendi kartını silebilir.
   - `delete_my_profile(p_profile_id) returns void`: Profil, bütün cihaz bağları, kartları (çizgi kayıtlarıyla) ve tahminleri silinir. Kurucuysa, sahiplik önce en eski etkin üyeye geçer.
   - Ayrılmış üyeler `get_card` ve defterde `nickname: null, former: true` olarak döner; arayüz bunu "eski üye" olarak gösterir.
@@ -283,6 +283,7 @@ tests/
   - `get_defter(p_profile_id, p_circle_id, p_month text /* 'YYYY-MM' */) returns jsonb [{id, source, drawer_profile_id, word, closed_at, solved_count, eligible_count, nickname, color, former}]`. Yalnızca o ayın `closed` kartlarını içerir; ay `Europe/Istanbul` saatine göre `closed_at` ile belirlenir (ay başı dahil, sonraki ay başı hariç). Yeniden eskiye sıralanır. `eligible_count` açılıştaki uygunluk kayıtlarını sayar; ayrılanlar geçmiş kayıtta kalır. Ayrılmış çizerin adı ve rengi `null`, `former: true` olur. Geçersiz ay `INVALID_MONTH`.
   - `get_card_recordings(p_profile_id, p_card_ids uuid[]) returns jsonb { "<card_id>": <recording> }`. En fazla 12 giriş (tekrarlar dahil); fazlası istenirse `TOO_MANY`. Yalnızca çağıranın etkin üye olduğu çemberlerin kapanmış kartları döner. Bilinmeyen, yetkisiz, gizli ve kapanmamış kimlikler yanıta eklenmez.
   - `list_defter_months(p_profile_id, p_circle_id) returns jsonb ['2026-12', ...]` (yeniden eskiye).
+  - Defter, ay listesi ve albümün geçerli üye okumalarında çember kilidi altında süresi dolmuş açık kartlar kapatılır; çemberin `last_activity_at` alanı güncellenir (tek başına okuma sürümü artırmaz). Toplu kayıt okuma da ilgili etkin üye çemberindeki süresi dolan kartları kapatır; yalnızca gerçekten kayıt dönen çemberler ziyaret sayılır. Gizli/yetkisiz/bilinmeyen kimlikler etkinlik güncellemez.
   - `get_album(p_profile_id, p_circle_id, p_month) returns jsonb { month, ready: boolean, titles: [{key, profile_id, card_id null, value, nickname, color, former}] }`. Türkiye saatinde ay bitmeden `ready: false` döner ve başlık yoktur. Ayrılmış başlık sahibinin adı ve rengi `null` olur. Geçersiz ay `INVALID_MONTH`.
 - **Albüm algoritması** (başlıklar bu öncelik sırasıyla atanır):
   1. `puan_sampiyonu`: Ayın async kart puanlarının toplamı en yüksek olan profil (tahminci + çizen + izleyici puanları, yalnızca pozitif toplamlar). Eşitlikte ilk puanı en erken alan.
@@ -305,6 +306,7 @@ tests/
   - `album_empty_month_returns_empty_titles`
   - `album_single_member_gets_all_titles`: Tek aday olan başlıklar aynı kişiye gider; aday yoksa başlık atlanır.
   - Ek doğrulamalar: ayın son saniyesi, gizli kartlı/boş ay, farklı çemberlerden toplu kayıt, geçerli olmayan ay, profil/üyelik/anonim erişim, ayrılmış üye gizliliği, puan eşitliği, çizen ve izleyici puanı, canlı kart ayrımı ve başarılı deneme ortalaması.
+  - İnceleme regresyonları (`defter-expiry-review.test.sql`, `defter-activity-review.test.sql`): gerçek 48 saat sınırı ay değişince yanlış albüme kaymaz; doğrudan defter, albüm, ay listesi ve toplu kayıt okuması kapanışı tamamlar. Erken kapanış/gizli geri getirme korunur; yalnızca geçerli üye ziyaretleri çember etkinliğini günceller.
 - [x] **Adım 2–4:** Başarısız olduğunu gör, yaz, geçtiğini gör.
 - [x] **Adım 5: Commit** `feat: defter ve albüm`
 
@@ -654,7 +656,7 @@ tests/
 - `private.close_due_cards() returns int`: `closes_at <= now` olan `open` kartları kapatır.
 - `private.drop_abandoned_cards() returns int`: `draw_deadline + upload_grace` süresini 10 dakikadan fazla geçmiş `choosing` ve `drawing` kartlarını siler. `choosing` durumundaki kartlar için ölçü `created_at + 10 dk`.
 - `private.expire_circles() returns jsonb {warned, deleted}`:
-  - **Kullanılmayan çember:** `last_activity_at` 12 aydan eski olan çember. `last_activity_at`; kart açma, tahmin, canlı oyun ve çember sayfasını açma (`get_circle_state`) işlemleriyle güncellenir.
+  - **Kullanılmayan çember:** `last_activity_at` 12 aydan eski olan çember. `last_activity_at`; kart açma, tahmin, canlı oyun, çember sayfasını açma (`get_circle_state`) ve Görev 5'teki geçerli defter/ay listesi/albüm/başarılı toplu kayıt okumalarıyla güncellenir.
   - 12 ay − 30 gün geçmişse üyelere ve ebeveyn gözlerine bir kez `circle_expiring` bildirimi gönderilir.
   - 12 ay geçmişse çember silinir.
 - **Cron:**

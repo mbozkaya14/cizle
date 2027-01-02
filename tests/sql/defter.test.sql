@@ -65,7 +65,8 @@ insert into private.card_strokes(card_id,data,bytes)
 select id,'{"v":1,"d":0,"s":[]}',20 from f where status<>'drawing';
 insert into public.card_eligible(card_id,profile_id,withdrawn_at)
 select id,:'pb'::uuid,null from f where tag='first'
-union all select id,:'pc'::uuid,'2026-12-03'::timestamptz from f where tag='first';
+union all select id,:'pc'::uuid,'2026-12-03'::timestamptz from f where tag='first'
+union all select id,:'pb'::uuid,null from f where tag='open'; -- gerçek bir açık kartta beklenen tahminci
 insert into public.card_guesses(card_id,profile_id,attempt,guess,pattern,solved,points,created_at)
 select f.id,g.pid,g.attempt,f.word,repeat('G',char_length(f.word)),true,g.points,f.at-interval '5 minutes'
 from f join (values
