@@ -38,6 +38,12 @@ select test.eq(jsonb_array_length(:'start'::jsonb -> 'options'), 3, 'start_card_
 select test.ok(not exists(select 1 from jsonb_array_elements(:'start'::jsonb -> 'options') x
                           where x ->> 'word' is null), 'card_options_have_words');
 select test.raises(format('select public.start_card(%L,%L)', :'pa', :'cid'), 'OPEN_CARD_EXISTS', 'one_open_card_per_profile');
+-- Mustafa'nın kararı: sınır profil başına değil, profil VE çember başına.
+select public.create_circle(:'pa', 'Arkadaşlarım', null)->>'circle_id' as other_circle \gset
+select public.start_card(:'pa', :'other_circle')->>'card_id' as other_card \gset
+select test.ok(:'other_card' <> :'card','same_profile_can_open_card_in_another_circle');
+select test.raises(format('select public.start_card(%L,%L)', :'pa', :'other_circle'), 'OPEN_CARD_EXISTS', 'second_circle_also_has_one_open_card_limit');
+select public.delete_card(:'pa', :'other_card');
 -- Seçeneklerin rastgele olması dışında kalan davranışlar deterministik olsun.
 update private.card_secrets set options=jsonb_build_array(jsonb_build_object('word','KALEM','difficulty',1,'custom_owner',null)) where card_id=:'card';
 select public.choose_card_word(:'pa', :'card', 0) as chosen \gset
@@ -145,7 +151,7 @@ select test.eq((select status from public.cards where id=:'card'),'closed','rest
 select test.as_user(:B);
 select test.raises(format('select public.delete_card(%L,%L)', :'pb', :'card'),'NOT_OWNER','delete_by_drawer_or_owner');
 select test.as_user(:A);
-select public.delete_card(:'pa', :'card);
+select public.delete_card(:'pa', :'card');
 select test.ok(not exists(select 1 from public.cards where id=:'card'),'owner_deletes_card');
 select test.ok(not exists(select 1 from private.card_strokes where card_id=:'card'),'delete_cascades_strokes');
 select test.ok(not exists(select 1 from public.card_guesses where card_id=:'card'),'delete_cascades_guesses');
@@ -175,6 +181,7 @@ select public.submit_card_guess(:'pc', :'card3','ARABA') as fifth_short \gset
 select test.eq(jsonb_array_length(:'fifth_short'::jsonb->'hints'),1,'no_second_hint_for_short_word');
 select public.submit_card_guess(:'pc', :'card3','MASAL');
 select test.eq((select status from public.cards where id=:'card3'),'closed','card_closes_when_all_eligible_done');
+select test.eq((public.get_card(:'pc', :'card3')->>'watcher_points')::int,1,'watcher_gets_point_per_solver');
 
 -- Çizen ayrıldıktan sonra da kendi kartını silebilir.
 select test.as_user(:A);

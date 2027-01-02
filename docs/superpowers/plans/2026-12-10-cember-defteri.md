@@ -247,7 +247,7 @@ tests/
 
 - [ ] **Adım 1: Testleri yaz:**
   - `start_card_gives_three_options`
-  - `one_open_card_per_profile`
+  - `one_open_card_per_profile`, `same_profile_can_open_card_in_another_circle`: Aynı çemberde ikinci açık kart reddedilir; başka çemberde açık kart oluşturulabilir.
   - `draw_deadline_90s`
   - `submit_drawing_after_grace_rejected`: 90 + 15 sn sonra `DRAW_TIME_OVER`.
   - `drawing_too_large_rejected`: 204.801 baytlık bir kayıt.

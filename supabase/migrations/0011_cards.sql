@@ -438,6 +438,8 @@ begin
   return jsonb_build_object('id',c.id,'circle_id',c.circle_id,'status',c.status,'source',c.source,
     'drawer_profile_id',c.drawer_profile_id,'watcher_profile_id',c.watcher_profile_id,'word_length',c.word_length,
     'opened_at',c.opened_at,'closes_at',c.closes_at,'word',visible_word,'recording',rec,
+    'solved_count',c.solved_count,'drawer_points',c.drawer_points,
+    'watcher_points',case when c.watcher_profile_id is not null then c.solved_count * (private.cfg()->>'watcher_per_solver')::int else 0 end,
     'me',jsonb_build_object('guesses',my_guesses,'attempts_left',(private.cfg()->>'max_attempts')::int-used,
       'solved',me_solved,'hints',private.card_hints(p_card_id,p_profile_id),
       'is_eligible',exists(select 1 from public.card_eligible where card_id=p_card_id and profile_id=p_profile_id)),
