@@ -288,13 +288,94 @@ begin
   p2 := 1 + floor(random() * (n-1))::int;
   if p2 >= p1 then p2 := p2 + 1; end if;
   watcher := nullif(opt ->> 'custom_owner', '')::uuid;
-  if watcher = p_profile_id or not private.is_member(cid, watcher) then watcher := null; end if;
+  -- Üyelikten ayrılma izleyici rolünü kaldırmaz; kişi yeniden katılabilir.
+  -- Silinen bir profil ise artık yabancı anahtarda tutulamaz.
+  if watcher = p_profile_id or not exists (select 1 from public.profiles where id=watcher) then
+    watcher := null;
+  end if;
   deadline := private.now() + make_interval(secs => (private.cfg() ->> 'card_draw_seconds')::int);
   update private.card_secrets set word = w, hint_positions = array[p1,p2] where card_id = p_card_id;
   update public.cards set status = 'drawing', word_length = n, watcher_profile_id = watcher, draw_deadline = deadline
    where id = p_card_id;
   perform private.circle_bump(cid);
   return jsonb_build_object('word', w, 'draw_deadline', deadline);
+end $$;
+
+-- v1 kayıt biçimi: serbest alan yok, tüm koordinatlar ve süreler sınırlı.
+-- Başarılı bir kayıtta metinler yalnızca hex renk ve araç adıdır. Bu nedenle
+-- jsonb'nin eklediği ayırıcı boşluklarının kaldırılması JSON.stringify ile
+-- aynı UTF-8 boyutunu verir; geçersiz bir kayda asla depolama izni verilmez.
+create or replace function private.card_recording_bytes(p_recording jsonb) returns int
+language sql immutable set search_path = '' as $$
+  select octet_length(replace(p_recording::text, ' ', ''))
+$$;
+
+create or replace function private.validate_card_recording(p_recording jsonb) returns void
+language plpgsql set search_path = '' as $$
+declare
+  stroke jsonb;
+  point jsonb;
+  duration_ms int;
+  max_ms int := (private.cfg()->>'card_draw_seconds')::int * 1000;
+  i int;
+  v int;
+  x int;
+  y int;
+  ts int;
+begin
+  if jsonb_typeof(p_recording) is distinct from 'object' then
+    perform private.err('INVALID_RECORDING');
+  end if;
+  if not (p_recording ?& array['v','d','s'])
+     or p_recording - array['v','d','s'] <> '{}'::jsonb
+     or jsonb_typeof(p_recording->'v') is distinct from 'number'
+     or p_recording->>'v' <> '1'
+     or jsonb_typeof(p_recording->'d') is distinct from 'number'
+     or p_recording->>'d' !~ '^[0-9]{1,5}$'
+     or jsonb_typeof(p_recording->'s') is distinct from 'array' then
+    perform private.err('INVALID_RECORDING');
+  end if;
+  duration_ms := (p_recording->>'d')::int;
+  if duration_ms > max_ms then perform private.err('INVALID_RECORDING'); end if;
+  for stroke in select value from jsonb_array_elements(p_recording->'s') loop
+    if jsonb_typeof(stroke) is distinct from 'object' then perform private.err('INVALID_RECORDING'); end if;
+    if not (stroke ?& array['c','w','t','p'])
+       or stroke - array['c','w','t','p'] <> '{}'::jsonb
+       or jsonb_typeof(stroke->'c') is distinct from 'string'
+       or stroke->>'c' !~ '^#[0-9a-fA-F]{6}$'
+       or jsonb_typeof(stroke->'w') is distinct from 'number'
+       or stroke->>'w' !~ '^[012]$'
+       or jsonb_typeof(stroke->'t') is distinct from 'string'
+       or stroke->>'t' not in ('pen','eraser')
+       or jsonb_typeof(stroke->'p') is distinct from 'array' then
+      perform private.err('INVALID_RECORDING');
+    end if;
+    if jsonb_array_length(stroke->'p') < 3 or jsonb_array_length(stroke->'p') % 3 <> 0 then
+      perform private.err('INVALID_RECORDING');
+    end if;
+    -- İlk üçlü 0'dan başlayan mutlak değerlerdir, devamı delta.
+    -- Akış halinde denetlenir; büyük bir çizgi dizisine tekrarlı indeksleme yok.
+    i := 0; x := 0; y := 0; ts := 0;
+    for point in select value from jsonb_array_elements(stroke->'p') loop
+      if jsonb_typeof(point) is distinct from 'number' or point::text !~ '^-?[0-9]{1,5}$' then
+        perform private.err('INVALID_RECORDING');
+      end if;
+      v := point::text::int;
+      case i % 3
+        when 0 then
+          x := x + v;
+          if x < 0 or x > 10000 then perform private.err('INVALID_RECORDING'); end if;
+        when 1 then
+          y := y + v;
+          if y < 0 or y > 10000 then perform private.err('INVALID_RECORDING'); end if;
+        when 2 then
+          if v < 0 then perform private.err('INVALID_RECORDING'); end if;
+          ts := ts + v;
+          if ts > duration_ms then perform private.err('INVALID_RECORDING'); end if;
+      end case;
+      i := i + 1;
+    end loop;
+  end loop;
 end $$;
 
 create or replace function public.submit_card_drawing(p_profile_id uuid, p_card_id uuid, p_recording jsonb) returns jsonb
@@ -307,16 +388,23 @@ begin
   perform private.lock_member_circle(cid, p_profile_id);
   c := private.lock_card(p_card_id);
   if c.drawer_profile_id <> p_profile_id then perform private.err('NOT_DRAWER'); end if;
-  if c.status <> 'drawing' then perform private.err('WRONG_STATUS'); end if;
+  -- İlk gönderim başarıya ulaşıp yanıt kaybolmuş olabilir. Aynı kayıt
+  -- daha sonra (süre payı dolsa bile) tekrar gelirse yazma işlemi yapma.
+  if c.status <> 'drawing' then
+    if c.status in ('open','closed','hidden') and exists (
+      select 1 from private.card_strokes where card_id=p_card_id and data=p_recording
+    ) then
+      return jsonb_build_object('status',c.status,'closes_at',c.closes_at);
+    end if;
+    perform private.err('WRONG_STATUS');
+  end if;
   t := private.now();
   if t > c.draw_deadline + make_interval(secs => (private.cfg() ->> 'card_upload_grace_seconds')::int) then
     perform private.err('DRAW_TIME_OVER');
   end if;
-  size_bytes := octet_length(p_recording::text);
+  size_bytes := private.card_recording_bytes(p_recording);
   if size_bytes > (private.cfg() ->> 'card_max_bytes')::int then perform private.err('DRAWING_TOO_LARGE'); end if;
-  if jsonb_typeof(p_recording) is distinct from 'object' or (p_recording -> 'v') is distinct from '1'::jsonb then
-    perform private.err('INVALID_RECORDING');
-  end if;
+  perform private.validate_card_recording(p_recording);
   deadline := t + make_interval(hours => (private.cfg() ->> 'card_open_hours')::int);
   insert into private.card_strokes(card_id,data,bytes) values (p_card_id,p_recording,size_bytes);
   update public.cards set status = 'open', opened_at = t, closes_at = deadline where id = p_card_id;
@@ -444,6 +532,12 @@ begin
   return jsonb_build_object('id',c.id,'circle_id',c.circle_id,'status',c.status,'source',c.source,
     'drawer_profile_id',c.drawer_profile_id,'watcher_profile_id',c.watcher_profile_id,'word_length',c.word_length,
     'opened_at',c.opened_at,'closes_at',c.closes_at,'word',visible_word,'recording',rec,
+    'options',case when c.status='choosing' and c.drawer_profile_id=p_profile_id then
+      (select jsonb_agg(jsonb_build_object('word',x->>'word','difficulty',(x->>'difficulty')::int) order by i)
+       from jsonb_array_elements(s.options) with ordinality as v(x,i)) end,
+    'draw_deadline',case when c.status='drawing' and c.drawer_profile_id=p_profile_id then c.draw_deadline end,
+    'upload_deadline',case when c.status='drawing' and c.drawer_profile_id=p_profile_id then
+      c.draw_deadline + make_interval(secs => (private.cfg()->>'card_upload_grace_seconds')::int) end,
     'solved_count',c.solved_count,'drawer_points',c.drawer_points,
     'watcher_points',case when c.watcher_profile_id is not null then c.solved_count * (private.cfg()->>'watcher_per_solver')::int else 0 end,
     'me',jsonb_build_object('guesses',my_guesses,'attempts_left',(private.cfg()->>'max_attempts')::int-used,
