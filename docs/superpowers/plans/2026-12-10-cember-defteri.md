@@ -294,7 +294,7 @@ tests/
   - Eşitliklerde ilk kapanan kart/ilk puan zamanı, son eşitlikte kimlik kullanılarak deterministik sıralanır. Ayın kelimesi için ilk karttan itibaren sıralanır; farklı bir başlık sahibi mümkünse sonraki kart seçilir. Sıralama listeleri istemciye verilmez.
   - Kart yoksa `titles` boş bir dizi olur.
 
-- [ ] **Adım 1: Testleri yaz:**
+- [x] **Adım 1: Testleri yaz:**
   - `defter_lists_only_closed_cards_of_month`
   - `month_boundary_uses_istanbul_time`: UTC 2026-11-30 21:30 = İstanbul'da 1 Aralık 00:30, kart Aralık'a girer.
   - `recordings_max_12`
@@ -303,9 +303,10 @@ tests/
   - `album_titles_go_to_distinct_people_when_possible`
   - `album_points_exclude_live_cards`
   - `album_empty_month_returns_empty_titles`
-  - `album_single_member_gets_all_titles`: Tek kişi varsa başlıkların hepsi ona gider, hata vermez.
-- [ ] **Adım 2–4:** Başarısız olduğunu gör, yaz, geçtiğini gör.
-- [ ] **Adım 5: Commit** `feat: defter ve albüm`
+  - `album_single_member_gets_all_titles`: Tek aday olan başlıklar aynı kişiye gider; aday yoksa başlık atlanır.
+  - Ek doğrulamalar: ayın son saniyesi, gizli kartlı/boş ay, farklı çemberlerden toplu kayıt, geçerli olmayan ay, profil/üyelik/anonim erişim, ayrılmış üye gizliliği, puan eşitliği, çizen ve izleyici puanı, canlı kart ayrımı ve başarılı deneme ortalaması.
+- [x] **Adım 2–4:** Başarısız olduğunu gör, yaz, geçtiğini gör.
+- [x] **Adım 5: Commit** `feat: defter ve albüm`
 
 ---
 

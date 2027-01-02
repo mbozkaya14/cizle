@@ -45,6 +45,7 @@ insert into f(tag,circle_id,drawer,watcher,source,status,at,word,solved_count,dr
  ('live2',:'cid',:'pd',null,'live','closed','2026-12-31 20:59:59+00','ASLAN',0,0),
  ('jan',:'cid',:'pa',null,'async','closed','2026-12-31 21:00:00+00','ARABA',0,0),
  ('hidden',:'cid',:'pd',null,'async','hidden','2026-12-04 09:00:00+00','MAYMUN',1,10),
+ ('hidden_only',:'cid',:'pd',null,'async','hidden','2026-09-01 09:00:00+00','MAYMUN',0,0),
  ('open',:'cid',:'pa',null,'async','open','2026-12-31 20:00:00+00','TAVUK',0,0),
  ('drawing',:'cid',:'pb',null,'async','drawing','2026-12-31 20:00:00+00','PENGUEN',0,0),
  ('other',:'other',:'px',null,'async','closed','2026-12-02 07:00:00+00','KARPUZ',0,0),
@@ -76,6 +77,9 @@ from f join (values
  ('solo1',:'pb'::uuid,6,3),('solo2',:'pc'::uuid,6,3),('solo3',:'pd'::uuid,6,3),
  ('tie1',:'pb'::uuid,1,10),('tie2',:'pc'::uuid,1,10)
 ) g(tag,pid,attempt,points) using(tag);
+-- Başlamış ama bulamamış oyuncunun 6. denemesi ortalamayı bozmaz.
+insert into public.card_guesses(card_id,profile_id,attempt,guess,pattern,solved,points,created_at)
+select id,:'pc',6,'MASAL','BBBBB',false,0,at-interval '1 minute' from f where tag='first';
 
 -- Albüm Türkiye saatinde ay bitmeden açılmaz.
 select test.eq(public.get_album(:'pa',:'cid','2026-12')->>'ready','false','album_not_ready_before_month_end');
@@ -133,6 +137,9 @@ select test.eq(:'album'::jsonb->'titles'->4->>'card_id',(select id::text from f 
 select test.eq(:'album'::jsonb->'titles'->4->>'value','MASAL','word_title_value_is_word');
 select test.eq(public.get_album(:'pa',:'cid','2026-10')->'titles'->0->>'profile_id',:'pb','equal_points_earliest_award_wins');
 select test.eq(public.get_album(:'pa',:'cid','2026-09')->'titles','[]'::jsonb,'album_empty_month_returns_empty_titles');
+select test.eq(public.get_album(:'pa',:'cid','2026-09')->>'ready','true','empty_past_album_ready');
+select test.eq(jsonb_array_length(public.get_album(:'pa',:'cid','2026-11')->'titles'),2,'no_solves_no_points_or_attempt_titles');
+select test.ok(not exists(select 1 from jsonb_array_elements(:'album'::jsonb->'titles') x where x ? 'rank'),'no_leaderboard_or_candidate_rank_exposed');
 select public.get_album(:'pa',:'solo','2026-12') as single_album \gset
 select test.eq(jsonb_array_length(:'single_album'::jsonb->'titles'),5,'single_member_all_applicable_titles');
 select test.ok(not exists(select 1 from jsonb_array_elements(:'single_album'::jsonb->'titles') x where x->>'profile_id'<>:'pa'),'album_single_member_gets_all_titles');
@@ -147,4 +154,35 @@ select test.ok(exists(select 1 from jsonb_array_elements(public.get_defter(:'pa'
  where x->>'id'=(select id::text from f where tag='slow') and x->>'nickname' is null and (x->>'former')::boolean),'former_drawer_in_defter_is_anonymized');
 select test.ok(exists(select 1 from jsonb_array_elements(public.get_album(:'pa',:'cid','2026-12')->'titles') x
  where x->>'profile_id'=:'pe' and x->>'nickname' is null and x->>'color' is null and (x->>'former')::boolean),'former_award_recipient_anonymized');
+-- İzleyici başına +1 puan, birden fazla kartta toplanır; beş kartta 5 puan
+-- alan izleyici, en çok 4 çizen puanı veya 3 tahmin puanı alan diğerlerini geçer.
+select public.create_circle(:'pa','İzleyici puanları',null)->>'circle_id' as scorecircle \gset
+select public.create_profile('Fırat','#111111')->>'profile_id' as pf \gset
+select public.create_profile('Gökçe','#222222')->>'profile_id' as pg \gset
+select public.create_profile('Hale','#333333')->>'profile_id' as ph \gset
+select public.create_profile('Işık','#444444')->>'profile_id' as pi \gset
+insert into public.circle_members(circle_id,profile_id,joined_at)
+select :'scorecircle',pid,'2026-11-01' from (values (:'pb'::uuid),(:'pc'::uuid),(:'pd'::uuid),(:'pe'::uuid),
+(:'pf'::uuid),(:'pg'::uuid),(:'ph'::uuid),(:'pi'::uuid)) v(pid);
+insert into f(tag,circle_id,drawer,watcher,source,status,at,word,solved_count,drawer_points) values
+ ('score1',:'scorecircle',:'pa',:'pe','async','closed','2026-12-01 12:00+00','KALEM',1,2),
+ ('score2',:'scorecircle',:'pa',:'pe','async','closed','2026-12-02 12:00+00','MASAL',1,2),
+ ('score3',:'scorecircle',:'pc',:'pe','async','closed','2026-12-03 12:00+00','ELMAS',1,2),
+ ('score4',:'scorecircle',:'pc',:'pe','async','closed','2026-12-04 12:00+00','ASLAN',1,2),
+ ('score5',:'scorecircle',:'pd',:'pe','async','closed','2026-12-05 12:00+00','ARABA',1,2);
+insert into public.cards(id,circle_id,drawer_profile_id,watcher_profile_id,source,status,word_length,created_at,opened_at,closes_at,closed_at,solved_count,drawer_points)
+select id,circle_id,drawer,watcher,source,status,char_length(word),at-interval '1 hour',at-interval '1 hour',at+interval '48 hours',at,solved_count,drawer_points
+from f where tag like 'score%';
+insert into private.card_secrets(card_id,word) select id,word from f where tag like 'score%';
+insert into public.card_guesses(card_id,profile_id,attempt,guess,pattern,solved,points,created_at)
+select f.id,g.pid,6,f.word,repeat('G',char_length(f.word)),true,3,f.at-interval '5 minutes'
+from f join (values ('score1',:'pb'::uuid),('score2',:'pf'::uuid),('score3',:'pg'::uuid),
+ ('score4',:'ph'::uuid),('score5',:'pi'::uuid)) g(tag,pid) using(tag);
+select test.eq(public.get_album(:'pa',:'scorecircle','2026-12')->'titles'->0->>'profile_id',:'pe','watcher_points_contribute_to_champion');
+select test.eq((public.get_album(:'pa',:'scorecircle','2026-12')->'titles'->0->>'value')::int,5,'watcher_points_per_solver_total');
+-- Yetki sadece RPC üzerinden; anonim veya doğrudan private albüm çağrısı yok.
+select test.raises(format('set local role anon; select public.get_defter(%L,%L,%L)',:'pa',:'cid','2026-12'),'permission denied%','anon_cannot_read_defter');
+reset role;
+select test.raises(format('set local role authenticated; select private.album_titles(%L,%L,%L)',:'cid','2026-12-01','2027-01-01'),'permission denied%','authenticated_cannot_bypass_album_guard');
+reset role;
 rollback;
