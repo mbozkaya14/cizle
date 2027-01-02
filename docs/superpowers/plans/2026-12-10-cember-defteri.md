@@ -198,9 +198,9 @@ tests/
 **Arayüzler:**
 - Üretir: Bir kural testi. `pg_proc` taranır: `public` şemasındaki ve `p_profile_id` parametresi alan **her** fonksiyonun kaynağında `private.acting_profile(p_profile_id)` çağrısı bulunmalı. Bu, sonraki görevlerde eklenen fonksiyonları da kapsar.
 
-- [ ] **Adım 1: Testi yaz:** `every_child_rpc_checks_profile`. `p_profile_id` alıp gövdesinde `acting_profile(p_profile_id)` geçmeyen fonksiyonların adları listelenir; liste boş olmalı.
-- [ ] **Adım 2: Çalıştır.** Görev 1 ve 2'nin fonksiyonları doğruysa test geçer. Bilerek kontrolü olmayan geçici bir fonksiyon eklenerek testin **başarısız olduğu bir kez görülür**, sonra o fonksiyon silinir.
-- [ ] **Adım 3: Commit** `test: profil denetimi kuralı`
+- [x] **Adım 1: Testi yaz:** `every_child_rpc_checks_profile`. `p_profile_id` alıp gövdesinde `acting_profile(p_profile_id)` geçmeyen fonksiyonların adları listelenir; liste boş olmalı.
+- [x] **Adım 2: Çalıştır.** Görev 1 ve 2'nin fonksiyonları doğruysa test geçer. Bilerek kontrolü olmayan geçici bir fonksiyon eklenerek testin **başarısız olduğu bir kez görülür**, sonra o fonksiyon silinir.
+- [x] **Adım 3: Commit** `test: profil denetimi kuralı`
 
 ---
 
@@ -376,7 +376,7 @@ tests/
   - `accept_guardian_invite(p_token) returns jsonb {circle_id, status:'pending'}`: Davet geçersizse ya da kullanılmışsa `INVITE_INVALID`.
   - `guardian_list_circles() returns jsonb [{circle_id, name, emoji, status}]`
   - `guardian_get_circle(p_circle_id) returns jsonb {circle, members, guardians, pending_recovery: [...], hidden_cards: [...], months: [...]}`
-  - `guardian_remove_member(p_circle_id, p_profile_id)`, `guardian_delete_card(p_card_id)`, `guardian_restore_card(p_card_id)`, `guardian_decide_recovery(p_request_id, p_approve)`, `guardian_delete_circle(p_circle_id)`
+  - `guardian_remove_member(p_circle_id, p_member_profile_id)`, `guardian_delete_card(p_card_id)`, `guardian_restore_card(p_card_id)`, `guardian_decide_recovery(p_request_id, p_approve)`, `guardian_delete_circle(p_circle_id)`
   - `guardian_get_defter(p_circle_id, p_month)` ve `guardian_get_card_recordings(p_card_ids)`: Görev 5'teki fonksiyonların ebeveyn karşılıkları.
 - **Yetki sırası:**
   - Ebeveyn gözü sahipliği devralamaz ya da devredemez.
