@@ -280,17 +280,18 @@ tests/
 
 **Arayüzler:**
 - **RPC'ler:**
-  - `get_defter(p_profile_id, p_circle_id, p_month text /* 'YYYY-MM' */) returns jsonb [{id, source, drawer_profile_id, word, closed_at, solved_count, eligible_count}]`. Yalnızca o ayın `closed` kartlarını içerir; ay `Europe/Istanbul` saatine göre `closed_at` ile belirlenir.
-  - `get_card_recordings(p_profile_id, p_card_ids uuid[]) returns jsonb { "<card_id>": <recording> }`. En fazla 12 kart; fazlası istenirse `TOO_MANY`. Yalnızca çağıranın üye olduğu çemberlerin kapanmış kartları döner.
+  - `get_defter(p_profile_id, p_circle_id, p_month text /* 'YYYY-MM' */) returns jsonb [{id, source, drawer_profile_id, word, closed_at, solved_count, eligible_count, nickname, color, former}]`. Yalnızca o ayın `closed` kartlarını içerir; ay `Europe/Istanbul` saatine göre `closed_at` ile belirlenir (ay başı dahil, sonraki ay başı hariç). Yeniden eskiye sıralanır. `eligible_count` açılıştaki uygunluk kayıtlarını sayar; ayrılanlar geçmiş kayıtta kalır. Ayrılmış çizerin adı ve rengi `null`, `former: true` olur. Geçersiz ay `INVALID_MONTH`.
+  - `get_card_recordings(p_profile_id, p_card_ids uuid[]) returns jsonb { "<card_id>": <recording> }`. En fazla 12 giriş (tekrarlar dahil); fazlası istenirse `TOO_MANY`. Yalnızca çağıranın etkin üye olduğu çemberlerin kapanmış kartları döner. Bilinmeyen, yetkisiz, gizli ve kapanmamış kimlikler yanıta eklenmez.
   - `list_defter_months(p_profile_id, p_circle_id) returns jsonb ['2026-12', ...]` (yeniden eskiye).
-  - `get_album(p_profile_id, p_circle_id, p_month) returns jsonb { month, ready: boolean, titles: [{key, profile_id, card_id null, value}] }`. Ay bitmeden `ready: false` döner ve başlık yoktur.
+  - `get_album(p_profile_id, p_circle_id, p_month) returns jsonb { month, ready: boolean, titles: [{key, profile_id, card_id null, value, nickname, color, former}] }`. Türkiye saatinde ay bitmeden `ready: false` döner ve başlık yoktur. Ayrılmış başlık sahibinin adı ve rengi `null` olur. Geçersiz ay `INVALID_MONTH`.
 - **Albüm algoritması** (başlıklar bu öncelik sırasıyla atanır):
-  1. `puan_sampiyonu`: Ayın async kart puanlarının toplamı en yüksek olan profil. Eşitlikte ilk puanı en erken alan.
+  1. `puan_sampiyonu`: Ayın async kart puanlarının toplamı en yüksek olan profil (tahminci + çizen + izleyici puanları, yalnızca pozitif toplamlar). Eşitlikte ilk puanı en erken alan.
   2. `ayin_cizeri`: En çok kart çizen (async + canlı).
-  3. `goz_acip_kapayinca`: Ortalama deneme sayısı en düşük olan kart. En az bir kişinin bulduğu kartlar arasından seçilir, başlık o kartın çizenine verilir.
+  3. `goz_acip_kapayinca`: Ortalama başarılı deneme numarası en düşük olan kart. En az bir kişinin bulduğu kartlar arasından seçilir; bulamayanların denemeleri ortalamaya girmez. Başlık o kartın çizenine verilir.
   4. `bilmece_ustasi`: Bulunan kartlar arasında ortalama denemesi en yüksek olan kart; başlık çizenine verilir.
   5. `cemberin_kelimesi`: Ayın ilk kartı; başlık çizenine verilir.
   - **Dağıtım kuralı:** Her başlık için adaylar sıralanır. Henüz başlık almamış bir aday varsa o seçilir, yoksa ilk aday seçilir. Adayı olmayan başlık atlanır.
+  - Eşitliklerde ilk kapanan kart/ilk puan zamanı, son eşitlikte kimlik kullanılarak deterministik sıralanır. Ayın kelimesi için ilk karttan itibaren sıralanır; farklı bir başlık sahibi mümkünse sonraki kart seçilir. Sıralama listeleri istemciye verilmez.
   - Kart yoksa `titles` boş bir dizi olur.
 
 - [ ] **Adım 1: Testleri yaz:**
