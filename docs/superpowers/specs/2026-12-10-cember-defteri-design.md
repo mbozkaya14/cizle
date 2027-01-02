@@ -122,7 +122,7 @@ Sonraki aşamalar (bu belgenin kapsamı dışında): **Kelime Kartı** (her tur 
    - Çizen: kelimeyi bulan her kişi için +2, kart başına en fazla 10.
    - İzleyici: bulan kişi başına +1.
 6. Kart, **kart açıldığı andaki üyelerin hepsi** oynayınca ya da **48 saat** dolunca kapanır. Kelime herkese açılır ve kart deftere girer.
-7. Bir profilin aynı anda en fazla **1 açık kartı** olabilir.
+7. Bir profilin katıldığı her çemberde aynı anda en fazla **1 açık kartı** olabilir. Farklı çemberlerde ayrı açık kartlar oluşturabilir. (Kurucunun kararı.)
 8. Kart açıkken çembere sonradan katılan biri kartı oynayabilir, ama kapanma koşulunu bekletmez.
 
 ## 8. Defter ve albüm

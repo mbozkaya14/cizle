@@ -216,38 +216,42 @@ tests/
   - `private.card_secrets(card_id pk, word, options jsonb, hint_positions int[])`
   - `private.card_strokes(card_id pk, data jsonb, bytes int)`
   - `public.card_guesses(card_id, profile_id, attempt, guess, pattern, solved, points, created_at, unique(card_id, profile_id, attempt), unique(card_id, profile_id, guess))`
-  - `public.card_eligible(card_id, profile_id, pk)`
+  - `public.card_eligible(card_id, profile_id, withdrawn_at, pk)`
   - `private.circle_words(circle_id, word, added_by, pk(circle_id, word))`
 - **Kelime seçenekleri:** `private.pick_options_for(p_circle_id uuid, p_drawer_profile uuid) returns jsonb`. Mevcut `pick_options` kurallarının aynısı: kolay/orta/zor, son 500 kullanım hariç, en fazla 1 özel kelime, özel kelime kolay seçeneğin yerine geçmez, sahibi tek tahmin eden olacaksa sunulmaz. Farklar: kaynak `circle_words`, kullanılmışlık `cards` + `card_secrets`. Çemberin kategori ayarı yok, bütün kategoriler kullanılır.
 - **RPC'ler:**
   - `start_card(p_profile_id, p_circle_id) returns jsonb {card_id, options: [{word, difficulty}]}`. Hata: `OPEN_CARD_EXISTS`.
-  - `choose_card_word(p_profile_id, p_card_id, p_index) returns jsonb {word, draw_deadline}`. `draw_deadline = now + card_draw_seconds`. Kelime özel kelimeyse ve sahibi çizen değilse, sahibi `watcher_profile_id` olur.
-  - `submit_card_drawing(p_profile_id, p_card_id, p_recording jsonb) returns jsonb {status:'open', closes_at}`:
-    - Hatalar: `DRAWING_TOO_LARGE` (`octet_length(p_recording::text) > card_max_bytes`), `DRAW_TIME_OVER` (`now > draw_deadline + card_upload_grace_seconds`), `WRONG_STATUS`, `INVALID_RECORDING` (`p_recording` bir nesne değilse ya da `v` alanı 1 değilse).
+  - `choose_card_word(p_profile_id, p_card_id, p_index) returns jsonb {word, draw_deadline}`. `draw_deadline = now + card_draw_seconds`. Kelime özel kelimeyse ve sahibi çizen değilse, hâlâ var olan profil `watcher_profile_id` olur. Üyeliği bitmiş olsa da bu rol korunur; yeniden katılırsa kendi kelimesini tahmin edemez. Silinmiş profil izleyici olarak bağlanmaz.
+  - `submit_card_drawing(p_profile_id, p_card_id, p_recording jsonb) returns jsonb {status, closes_at}`:
+    - İlk gönderim `open` (uygun tahminci yoksa `closed`) döner. Yanıt kaybolduysa aynı çizen aynı kaydı tekrar gönderdiğinde, yükleme payı geçmiş olsa bile mevcut durum (`open`, `closed` veya `hidden`) ve kapanış tarihi döner. Kayıt, uygunluk listesi ve çember sürümü değişmez. Farklı kayıtla üzerine yazma reddedilir.
+    - Hatalar: `DRAWING_TOO_LARGE` (doğrulanmış v1 kaydın boşluksuz UTF-8 JSON boyutu `card_max_bytes` değerini aşıyorsa; Görev 6'nın `JSON.stringify` hesabıyla aynı), `DRAW_TIME_OVER` (`now > draw_deadline + card_upload_grace_seconds`), `WRONG_STATUS`, `INVALID_RECORDING` (Görev 6'daki v1 biçimi dışındaki alanlar, geçersiz renk/araç/kalınlık, tam sayı olmayan süre veya koordinatlar, eksik üçlüler, sınır dışı koordinat ve zamanlar reddedilir; süre en fazla 90.000 ms).
     - `card_eligible`, o anda etkin olan üyelerden oluşur; çizen ve izleyici hariç.
   - `add_circle_word(p_profile_id, p_circle_id, p_word) returns jsonb {word}` ve `remove_circle_word(p_profile_id, p_circle_id, p_word) returns void`. Kurallar odalardakiyle aynı.
   - `get_card(p_profile_id, p_card_id) returns jsonb`:
     ```
     { id, circle_id, status, source, drawer_profile_id, watcher_profile_id, word_length, opened_at, closes_at,
       word: <yalnızca closed ya da çizen>, recording: <open/closed/hidden(yalnızca kurucu ve çizen)>,
+      options: <yalnızca choosing ve çizen: [{word, difficulty}]>,
+      draw_deadline, upload_deadline: <yalnızca drawing ve çizen>,
       me: { guesses: [{guess, pattern}], attempts_left, solved, hints: [{i, ch}], is_eligible },
       patterns: { "<profile_id>": ["GYB..", ...] },
       results: <yalnızca closed: [{profile_id, solved, attempts, points}]> }
     ```
+    `me.is_eligible` oynama izni değil, yalnızca kapanma koşuluna dahil olmayı belirtir. Sonradan gelen etkin üyeler de oynayabilir. `solved_count`, `drawer_points` ve `watcher_points` kart puanlarını taşır.
     **İpuçları kişiye özeldir:** tahmin edenin yanlış deneme sayısı 3 olduysa `hint_positions[1]` açılır; 5 olduysa ve kelime 6 harf ya da daha uzunsa `hint_positions[2]` de açılır.
-  - `submit_card_guess(p_profile_id, p_card_id, p_guess) returns jsonb`. Dönüş biçimi odadaki `submit_guess` ile aynı, ek olarak `hints` alanı var. Hız bonusu yok. `private.acting_profile(p_profile_id)` denetiminden sonra kartın çemberinde `private.is_member(circle_id, p_profile_id)` ile etkin üyelik doğrulanır; üye olmayan, onay bekleyen veya ayrılmış profil `NOT_IN_CIRCLE` alır (tahmin, puan, kart durumu ve çember sürümü değişmez). Kart açıldıktan sonra onaylanıp etkin üye olan profil, kart açıkken normal tahmin kurallarıyla oynayabilir; ancak `card_eligible` listesine eklenmez. Yalnızca kart açıldığındaki `card_eligible` üyelerinden hâlâ üye olanlar kapanma koşuluna sayılır.
-  - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` doldurulur, bump yapılır.
-  - **Kapanma koşulu** (her tahminden sonra ve üye ayrılınca kontrol edilir): `card_eligible` listesinde olup hâlâ üye kalan herkes kelimeyi bulmuşsa ya da 6 hakkını bitirmişse kart kapanır.
+  - `submit_card_guess(p_profile_id, p_card_id, p_guess) returns jsonb`. Dönüş biçimi odadaki `submit_guess` ile aynı, ek olarak `hints` alanı var. Hız bonusu yok. `private.acting_profile(p_profile_id)` denetiminden sonra kartın çemberinde `private.is_member(circle_id, p_profile_id)` ile etkin üyelik doğrulanır; üye olmayan, onay bekleyen veya ayrılmış profil `NOT_IN_CIRCLE` alır (tahmin, puan, kart durumu ve çember sürümü değişmez). Kart açıldıktan sonra onaylanıp etkin üye olan profil, kart açıkken normal tahmin kurallarıyla oynayabilir; ancak `card_eligible` listesine eklenmez. Yalnızca kart açıldığındaki `card_eligible` üyelerinden üyeliği kesintisiz sürenler kapanma koşuluna sayılır.
+  - `private.close_card(p_card_id)`: `status = 'closed'`, `closed_at` doldurulur, bump yapılır. Süresi dolan kartlar çember/kart okunurken de kapanır; zamanlanmış kapanış Görev 15'te, bildirimler Görev 8'de uygulanır.
+  - **Kapanma koşulu** (her tahminden sonra ve üye ayrılınca kontrol edilir): `card_eligible` listesinde olup üyeliği kesintisiz süren herkes kelimeyi bulmuşsa ya da 6 hakkını bitirmişse kart kapanır. Ayrılanın kaydına `withdrawn_at` yazılır; tekrar onaylansa da kartı bekletmez, ancak açıkken oynayabilir.
   - `hide_card(p_profile_id, p_card_id) returns void`: herhangi bir üye çağırabilir. Kart `hidden` olur.
-  - `restore_card(p_profile_id, p_card_id) returns void`: yalnızca kurucu. Kart önceki durumuna döner: `closes_at` geçmişse `closed`, geçmemişse `open`.
+  - `restore_card(p_profile_id, p_card_id) returns void`: yalnızca kurucu. Kart kapanmışsa, süresi dolmuşsa veya beklenen tahmincilerin tümü bitirmişse `closed`, aksi halde `open` olur. Gizli kart açık kart sınırına dahil değildir; aynı çemberde başka bir açık kart varsa açık duruma geri getirme `OPEN_CARD_EXISTS` verir.
   - `delete_card(p_profile_id, p_card_id) returns void`: çizen ya da kurucu silebilir. Çizen çemberden ayrılmış olsa bile kendi kartını silebilir.
   - `delete_my_profile(p_profile_id) returns void`: Profil, bütün cihaz bağları, kartları (çizgi kayıtlarıyla) ve tahminleri silinir. Kurucuysa, sahiplik önce en eski etkin üyeye geçer.
   - Ayrılmış üyeler `get_card` ve defterde `nickname: null, former: true` olarak döner; arayüz bunu "eski üye" olarak gösterir.
   - `get_circle_state` genişletilir: `cards: [{id, status, drawer_profile_id, word_length, opened_at, closes_at, played_by_me: boolean, my_solved, is_mine}]`. Yalnızca açık kartlarla `choosing`/`drawing` durumundaki kendi kartlarını içerir. `list_my_circles.open_cards_to_play` da doldurulur.
 
-- [ ] **Adım 1: Testleri yaz:**
+- [x] **Adım 1: Testleri yaz:**
   - `start_card_gives_three_options`
-  - `one_open_card_per_profile`
+  - `one_open_card_per_profile`, `same_profile_can_open_card_in_another_circle`: Aynı çemberde ikinci açık kart reddedilir; başka çemberde açık kart oluşturulabilir.
   - `draw_deadline_90s`
   - `submit_drawing_after_grace_rejected`: 90 + 15 sn sonra `DRAW_TIME_OVER`.
   - `drawing_too_large_rejected`: 204.801 baytlık bir kayıt.
@@ -257,14 +261,15 @@ tests/
   - `no_speed_bonus`: 1. denemede bulan 10 puan alır.
   - `hint_after_third_wrong`, `second_hint_after_fifth_wrong_only_long_words`, `hints_are_per_viewer`
   - `card_closes_when_all_eligible_done`
-  - `card_closes_when_remaining_eligible_done_after_member_leaves` (İnceleme Odağı 4)
+  - `card_closes_when_remaining_eligible_done_after_member_leaves` (İnceleme Odağı 4), `rejoining_member_does_not_block_close`
   - `nonmember_cannot_submit_card_guess`: Çağıran cihazına bağlı geçerli bir profil, çember dışındayken, katılma isteği onay beklerken ve üyeliği bittikten sonra açık karta tahmin gönderemez (`NOT_IN_CIRCLE`); tahmin, puan, kart durumu ve çember sürümü değişmez.
   - `late_joiner_can_play_but_does_not_block_close`: Kart açıldıktan sonra katılma isteği onaylanan profil açık karta geçerli bir tahmin gönderebilir; `card_eligible` listesine eklenmez. Kartı bitirmemiş olsa da kalan başlangıç üyeleri bitirince kart kapanır.
   - `hide_card_hides_for_members`, `restore_by_owner_only`, `delete_by_drawer_or_owner`, `departed_drawer_can_delete_own_card`
   - `delete_profile_cascades_cards_and_guesses`, `delete_profile_of_owner_moves_ownership`, `departed_member_shown_as_former`
   - `custom_word_owner_becomes_watcher`
-- [ ] **Adım 2–4:** Başarısız olduğunu gör, yaz, bütün SQL testleri ve `profile-guard` geçsin.
-- [ ] **Adım 5: Commit** `feat: zaman içinde süren kartlar`
+  - İnceleme regresyonları (`cards-recording-review.test.sql`, `cards-watcher-review.test.sql`, `cards-recovery-review.test.sql`): geçersiz v1 alanları ve sınırlar reddedilir; istemciyle aynı sıkıştırılmış boyut hesaplanır; ayrılıp yeniden katılan özel kelime sahibi izleyici kalır; seçenekler ve yükleme süresi yeniden okunur; aynı çizim tekrarı yanıt kaybı sonrası ikinci yazma yapmaz.
+- [x] **Adım 2–4:** Başarısız olduğunu gör, yaz, bütün SQL testleri ve `profile-guard` geçsin.
+- [x] **Adım 5: Commit** `feat: zaman içinde süren kartlar`
 
 ---
 
@@ -311,10 +316,10 @@ tests/
 **Arayüzler:**
 - **Kayıt biçimi** (sunucuya giden, `v: 1`):
   ```
-  { v: 1, d: <toplam ms>, s: [ { c: '#hex', w: 0|1|2, t: 'pen'|'eraser', p: [x0, y0, t0, dx, dy, dt, ...] } ] }
+  { v: 1, d: <toplam ms>, s: [ { c: '#RRGGBB', w: 0|1|2, t: 'pen'|'eraser', p: [x0, y0, t0, dx, dy, dt, ...] } ] }
   ```
   - `x` ve `y`, 0..10000 aralığında tamsayıdır (koordinat × 10000). `t`, çizim başlangıcından bu yana geçen milisaniyedir.
-  - İlk nokta mutlak değer, sonrakiler bir öncekine göre farktır (delta).
+  - İlk nokta mutlak değer, sonrakiler bir öncekine göre farktır (delta). Her üçlü tamsayıdır; mutlak koordinatlar 0..10000, zamanlar azalmadan 0..d aralığında, `d` 0..90000 ms olmalıdır. Ek alan gönderilmez.
 - `recording.js`:
   - `createRecorder(now?: () => number)` şunları içeren bir nesne döner:
     - `start()`
@@ -535,7 +540,7 @@ tests/
   - "Gönder" düğmesi ya da süre dolunca kendiliğinden gönderim.
   - Her 5 saniyede ve gönderme anında `saveDraft` çağrılır.
   - Gönderim başarısız olursa "İnternet yok gibi. Çizimin cihazında saklandı, tekrar dene." mesajı ve tekrar deneme düğmesi gösterilir.
-  - Uygulama açıldığında `pendingDrafts()` kontrol edilir ve süre payı içindeki taslaklar için "Gönderilmemiş bir çizimin var" uyarısı gösterilir.
+  - Uygulama açıldığında `pendingDrafts()` kontrol edilir, mevcut kart `get_card` ile okunur. `choosing` durumunda seçenekler, `drawing` durumunda kelime, `draw_deadline` ve `upload_deadline` geri yüklenir. Süre payı içindeki taslaklar için "Gönderilmemiş bir çizimin var" uyarısı gösterilir. Yanıt kaybolmuşsa aynı kaydın yeniden gönderilmesi güvenlidir; kaydın sunucuda olduğu doğrulanınca yerel taslak temizlenir.
   - `byteSize` 200 KB'ı geçerse çizim durdurulur ve "Çizim çok uzun oldu, şimdi gönderelim" denir.
 - **Kart oynama** (`#/kart/<id>`):
   - Oynatıcı: oynat, duraklat, ×2 ve ×4 hız, sona atla. Varsayılan hız ×2.
