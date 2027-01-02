@@ -156,11 +156,41 @@ select test.ok(not exists(select 1 from public.cards where id=:'card'),'owner_de
 select test.ok(not exists(select 1 from private.card_strokes where card_id=:'card'),'delete_cascades_strokes');
 select test.ok(not exists(select 1 from public.card_guesses where card_id=:'card'),'delete_cascades_guesses');
 
--- Özel kelimenin sahibi izleyicidir; tahmin kapanışında beklenmez.
+-- Açılıştaki üye ayrılıp yeniden katılırsa da kapanmayı yeniden bekletmez.
 select test.as_user(:C);
-select public.request_join(:'tok', :'pc')->>'request_id' as rc2 \gset
+select public.request_join(:'tok', :'pc')->>'request_id' as rc3 \gset
 select test.as_user(:A);
-select public.decide_request(:'pa', :'rc2', true);
+select public.decide_request(:'pa', :'rc3', true);
+select public.start_card(:'pa', :'cid')->>'card_id' as rejoin_card \gset
+update private.card_secrets set options=jsonb_build_array(jsonb_build_object('word','KALEM','difficulty',1,'custom_owner',null)) where card_id=:'rejoin_card';
+select public.choose_card_word(:'pa', :'rejoin_card',0);
+select public.submit_card_drawing(:'pa', :'rejoin_card','{"v":1,"d":0,"s":[]}');
+select test.as_user(:C);
+select public.leave_circle(:'pc', :'cid');
+select public.request_join(:'tok', :'pc')->>'request_id' as rc4 \gset
+select test.as_user(:A);
+select public.decide_request(:'pa', :'rc4', true);
+select test.as_user(:C);
+select test.eq((public.get_card(:'pc', :'rejoin_card')->'me'->>'is_eligible')::boolean,false,'rejoining_member_no_longer_eligible');
+select test.eq(public.submit_card_guess(:'pc', :'rejoin_card','MELEK')->>'status','ok','rejoining_member_can_play');
+select test.as_user(:B);
+select public.submit_card_guess(:'pb', :'rejoin_card','KALEM');
+select test.eq((select status from public.cards where id=:'rejoin_card'),'closed','rejoining_member_does_not_block_close');
+
+-- 48 saat sınırı: son anda tahmin reddedilir, okuma kartı kapatır.
+select test.as_user(:A);
+select public.start_card(:'pa', :'cid')->>'card_id' as expiry_card \gset
+update private.card_secrets set options=jsonb_build_array(jsonb_build_object('word','KALEM','difficulty',1,'custom_owner',null)) where card_id=:'expiry_card';
+select public.choose_card_word(:'pa', :'expiry_card',0);
+select public.submit_card_drawing(:'pa', :'expiry_card','{"v":1,"d":0,"s":[]}');
+select test.set_now('2030-01-03 12:01:40+00');
+select test.as_user(:B);
+select test.raises(format('select public.submit_card_guess(%L,%L,%L)', :'pb', :'expiry_card','KALEM'),'WRONG_STATUS','guess_at_deadline_rejected');
+select test.eq(public.get_card(:'pb', :'expiry_card')->>'status','closed','card_closes_at_48_hours');
+select test.set_now('2030-01-01 12:01:40+00');
+select test.as_user(:A);
+
+-- Özel kelimenin sahibi izleyicidir; tahmin kapanışında beklenmez.
 select test.as_user(:B);
 select public.add_circle_word(:'pb', :'cid','MASAL');
 select test.as_user(:A);

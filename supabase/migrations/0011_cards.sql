@@ -52,6 +52,7 @@ create index card_guesses_profile_idx on public.card_guesses(profile_id);
 create table public.card_eligible (
   card_id uuid not null references public.cards(id) on delete cascade,
   profile_id uuid not null references public.profiles(id) on delete cascade,
+  withdrawn_at timestamptz,
   primary key(card_id, profile_id)
 );
 create index card_eligible_profile_idx on public.card_eligible(profile_id);
@@ -187,7 +188,7 @@ language sql stable set search_path = '' as $$
     select 1 from public.card_eligible e
       join public.cards c on c.id = e.card_id
       join public.circle_members m on m.circle_id = c.circle_id and m.profile_id = e.profile_id and m.left_at is null
-    where e.card_id = p_card_id and not private.card_player_done(e.card_id, e.profile_id))
+    where e.card_id = p_card_id and e.withdrawn_at is null and not private.card_player_done(e.card_id, e.profile_id))
 $$;
 
 -- Çember kilidi zaten alınmış olsa da bu yardımcı tek başına da güvenli çağrılabilir.
@@ -229,6 +230,11 @@ begin
   if next_owner is null then
     update public.circles set invite_token = null, invite_expires_at = null where id = p_circle_id;
   end if;
+  -- Açılıştaki liste geçmişi korunur; ayrılan üye tekrar onaylansa da bu kartı bekletmez.
+  update public.card_eligible e set withdrawn_at = private.now()
+    from public.cards c
+   where e.card_id=c.id and c.circle_id=p_circle_id and e.profile_id=p_profile_id and e.withdrawn_at is null
+     and (c.status='open' or (c.status='hidden' and c.closed_at is null));
   -- Üyeliği olmayan çizen bitmemiş taslağı artık gönderemez; açık kartları defter için koru.
   delete from public.cards where circle_id = p_circle_id and drawer_profile_id = p_profile_id
     and status in ('choosing','drawing');
@@ -442,7 +448,7 @@ begin
     'watcher_points',case when c.watcher_profile_id is not null then c.solved_count * (private.cfg()->>'watcher_per_solver')::int else 0 end,
     'me',jsonb_build_object('guesses',my_guesses,'attempts_left',(private.cfg()->>'max_attempts')::int-used,
       'solved',me_solved,'hints',private.card_hints(p_card_id,p_profile_id),
-      'is_eligible',exists(select 1 from public.card_eligible where card_id=p_card_id and profile_id=p_profile_id)),
+      'is_eligible',exists(select 1 from public.card_eligible where card_id=p_card_id and profile_id=p_profile_id and withdrawn_at is null)),
     'patterns',others,'results',result_rows,'people',people);
 end $$;
 
