@@ -22,13 +22,13 @@ select public.decide_request(:'pa', :'rb', true);
 select public.decide_request(:'pa', :'rc', true);
 
 -- Tabloların istemciye açılmadığını doğrula.
-select test.raises($set local role authenticated; select * from public.cards$,'permission denied%','authenticated_cannot_select_cards');
+select test.raises($$set local role authenticated; select * from public.cards$$,'permission denied%','authenticated_cannot_select_cards');
 reset role;
-select test.raises($set local role authenticated; select * from public.card_guesses$,'permission denied%','authenticated_cannot_select_guesses');
+select test.raises($$set local role authenticated; select * from public.card_guesses$$,'permission denied%','authenticated_cannot_select_guesses');
 reset role;
-select test.raises($set local role authenticated; select * from private.card_secrets$,'permission denied%','authenticated_cannot_select_secrets');
+select test.raises($$set local role authenticated; select * from private.card_secrets$$,'permission denied%','authenticated_cannot_select_secrets');
 reset role;
-select test.raises(format($set local role anon; select public.start_card(%L,%L)$,:'pa',:'cid'),'permission denied%','anon_cannot_start_card');
+select test.raises(format($$set local role anon; select public.start_card(%L,%L)$$,:'pa',:'cid'),'permission denied%','anon_cannot_start_card');
 reset role;
 
 -- Kart seçimi, süre, boyut ve kayıt sürümü.
